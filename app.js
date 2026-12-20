@@ -122,9 +122,7 @@ function pintar() {
   for (const x of items) {
     const b = document.createElement("button");
     b.className = "item";
-    const img = x.portada
-      ? `<img class="portada" loading="lazy" src="${esc(x.portada)}" alt="" onerror="this.outerHTML='<div class=portada>${esc(x.titulo).replace(/'/g, "")}</div>'">`
-      : `<div class="portada">${esc(x.titulo)}</div>`;
+    const img = portadaHTML(x);
     const extra = esc(x[def.extra.campo] || "");
     b.innerHTML = estado.vista === "estante"
       ? `<span class="lomo"><b>${esc(x.titulo)}</b> ${esc(def.autor(x) || "")}</span>${img}`
@@ -194,6 +192,13 @@ function rellenar(datos) {
 }
 
 // ---------- Portada: vista previa y foto propia ----------
+function avisoPortada(d) {
+  const sin = !d.portada && !estado.portadaNueva;
+  $("#btn-portada").classList.toggle("destacar", sin);
+  $("#nota-portada").textContent = sin
+    ? "No he encontrado la portada de esta edición. Pulsa «Poner foto de portada» y hazle una foto o elígela de la galería."
+    : "Portada encontrada. Si no es la de tu edición, cámbiala por una foto tuya.";
+}
 function pintarPortada() {
   const caja = $("#vista-portada");
   const url = estado.portadaNueva || $('#campos [name="portada"]')?.value;
@@ -201,7 +206,8 @@ function pintarPortada() {
   caja.style.backgroundImage = url ? `url("${url}")` : "";
   caja.style.backgroundSize = "cover";
   caja.style.backgroundPosition = "center";
-  caja.textContent = url ? "" : titulo;
+  caja.textContent = "";
+  if (!url) caja.innerHTML = portadaGenerada({ titulo, autor: $('#campos [name="autor"]')?.value || $('#campos [name="artista"]')?.value });
 }
 
 function reducirImagen(archivo, max = 900) {
@@ -244,11 +250,79 @@ async function subirPortada(id, dataUrl) {
   return ruta;
 }
 
+// ---------- Búsqueda de portadas: prueba varias fuentes hasta encontrar una ----------
+function isbn10(isbn13) {
+  if (!/^978\d{10}$/.test(isbn13)) return "";
+  const n = isbn13.slice(3, 12);
+  const s = n.split("").reduce((t, d, i) => t + Number(d) * (10 - i), 0);
+  const c = (11 - (s % 11)) % 11;
+  return n + (c === 10 ? "X" : String(c));
+}
+async function primeraQueExista(urls) {
+  for (const u of urls.filter(Boolean)) if (await existeImagen(u)) return u;
+  return "";
+}
+const ajson = (u) => fetch(u).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+
+async function buscarPortadaLibro(d) {
+  const isbn = (d.isbn || "").replace(/[^0-9X]/gi, "");
+  const i10 = isbn10(isbn);
+  // 1) portadas de esa edición exacta (por ISBN)
+  let url = await primeraQueExista([
+    isbn && `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`,
+    d.portada,
+    i10 && `https://images-na.ssl-images-amazon.com/images/P/${i10}.01.L.jpg`,
+    i10 && `https://covers.openlibrary.org/b/isbn/${i10}-L.jpg?default=false`,
+  ]);
+  if (url) return url.replace("?default=false", "");
+  if (!d.titulo) return "";
+  // 2) misma obra, otra edición: por título y autor
+  const q = encodeURIComponent(`${d.titulo} ${d.autor || ""}`.trim());
+  const [ol, ap, gb] = await Promise.all([
+    ajson(`https://openlibrary.org/search.json?q=${q}&fields=cover_i&limit=5`),
+    ajson(`https://itunes.apple.com/search?term=${q}&media=ebook&limit=5&country=es`),
+    ajson(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent("intitle:" + d.titulo)}&maxResults=5`),
+  ]);
+  return primeraQueExista([
+    ...(ap.results || []).map((x) => (x.artworkUrl100 || "").replace("100x100bb", "600x600bb")),
+    ...(ol.docs || []).filter((x) => x.cover_i).map((x) => `https://covers.openlibrary.org/b/id/${x.cover_i}-L.jpg`),
+    ...(gb.items || []).map((x) => (x.volumeInfo.imageLinks?.thumbnail || "").replace("http://", "https://").replace("&edge=curl", "")),
+  ]);
+}
+
+async function buscarPortadaDisco(d) {
+  let url = await primeraQueExista([
+    d.portada,
+    d.grupo && `https://coverartarchive.org/release-group/${d.grupo}/front-500`,
+  ]);
+  if (url) return url;
+  const q = encodeURIComponent(`${d.artista || ""} ${d.titulo || ""}`.trim());
+  if (!q) return "";
+  const ap = await ajson(`https://itunes.apple.com/search?term=${q}&entity=album&limit=5&country=es`);
+  return primeraQueExista((ap.results || []).map((x) => (x.artworkUrl100 || "").replace("100x100bb", "600x600bb")));
+}
+
+function portadaHTML(x) {
+  if (!x.portada) return portadaGenerada(x);
+  return `<img class="portada" loading="lazy" src="${esc(x.portada)}" alt="" data-t="${esc(x.titulo)}" data-a="${esc(x.autor || x.artista || "")}" onerror="portadaFallo(this)">`;
+}
+window.portadaFallo = (img) => { img.outerHTML = portadaGenerada({ titulo: img.dataset.t, autor: img.dataset.a }); };
+
+// Portada de reserva bonita (si de verdad no hay ninguna): color según el título
+function portadaGenerada(x, extra = "") {
+  const t = String(x.titulo || "Sin título");
+  let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const tonos = [["#1f2a44", "#f3ede2"], ["#7a3b2e", "#f7efe6"], ["#2f4a3a", "#eef1e8"], ["#e9e2d4", "#1d1d1d"], ["#c9a46a", "#1d1d1d"], ["#141414", "#f2f2f0"], ["#8c96a8", "#141414"]];
+  const [fondo, tinta] = tonos[h % tonos.length];
+  const autor = x.autor || x.artista || "";
+  return `<div class="portada generada ${extra}" style="background:${fondo};color:${tinta}"><b>${esc(t)}</b><small>${esc(autor)}</small></div>`;
+}
+
 // Comprueba si existe una imagen (para elegir la portada exacta de la edición)
 function existeImagen(url) {
   return new Promise((ok) => {
     const i = new Image();
-    i.onload = () => ok(i.naturalWidth > 10);
+    i.onload = () => ok(i.naturalWidth > 40 && i.naturalHeight > 40);
     i.onerror = () => ok(false);
     i.src = url;
     setTimeout(() => ok(false), 6000);
@@ -386,7 +460,8 @@ async function buscarMusicBrainz(limpio) {
     sello: x["label-info"]?.[0]?.label?.name || "",
     codigo: x.barcode || "",
     formato: formatoMB(x.media?.[0]?.format),
-    portada: `https://coverartarchive.org/release/${x.id}/front-250`,
+    portada: `https://coverartarchive.org/release/${x.id}/front-500`,
+    grupo: x["release-group"]?.id || "",
     pais: x.country || "",
   }));
 }
@@ -420,10 +495,14 @@ async function buscar() {
       }
       const d = await buscarLibro(v);
       const isbn = d.isbn || limpio;
-      const exacta = `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`;
-      if (d.titulo && await existeImagen(exacta)) d.portada = exacta.replace("?default=false", "");
+      d.isbn = isbn;
+      if (d.titulo) {
+        msg.textContent = `Encontrado: ${d.titulo}. Buscando la portada…`;
+        d.portada = await buscarPortadaLibro(d);
+      }
       rellenar(d);
-      if (d.titulo) msg.textContent = `Encontrado: ${d.titulo}. Revisa los datos y pulsa Guardar.`;
+      avisoPortada(d);
+      if (d.titulo) msg.textContent = d.portada ? `Encontrado: ${d.titulo}, con portada. Pulsa Guardar.` : `Encontrado: ${d.titulo}. No hay portada en internet: pon una foto.`;
       else msg.innerHTML = `Este libro aún no está en ninguna base de datos pública (pasa con ediciones muy recientes).
         Escribe solo el título y el autor y pon una foto de la portada. <a href="https://www.google.com/search?q=isbn+${encodeURIComponent(limpio)}" target="_blank" rel="noopener">Buscar el ISBN en Google</a>`;
     } else {
@@ -432,7 +511,10 @@ async function buscar() {
       $("#resultados").innerHTML = "";
       const porCodigo = /^\d{8,14}$/.test(v.replace(/\D/g, "")) && v.replace(/\D/g, "").length === v.trim().length;
       if (porCodigo) {
+        msg.textContent = `Encontrado: ${res[0].titulo}. Buscando la portada…`;
+        res[0].portada = await buscarPortadaDisco(res[0]);
         rellenar(res[0]);
+        avisoPortada(res[0]);
         msg.textContent = res.length > 1
           ? `Encontrado: ${res[0].titulo}. Si tu edición es otra, elígela aquí abajo:`
           : `Encontrado: ${res[0].titulo}. Revisa y pulsa Guardar.`;
@@ -442,7 +524,14 @@ async function buscar() {
         const b = document.createElement("button");
         b.type = "button";
         b.innerHTML = `<img src="${esc(d.portada)}" onerror="this.style.visibility='hidden'" alt=""><span><b>${esc(d.titulo)}</b> — ${esc(d.artista)}<br><small>${[d.anio, d.formato, d.sello, d.pais].filter(Boolean).map(esc).join(" · ")}</small></span>`;
-        b.onclick = () => { rellenar(d); $("#resultados").innerHTML = ""; msg.textContent = "Revisa los datos y pulsa Guardar."; };
+        b.onclick = async () => {
+          $("#resultados").innerHTML = "";
+          msg.textContent = "Buscando la portada…";
+          d.portada = await buscarPortadaDisco(d);
+          rellenar(d);
+          avisoPortada(d);
+          msg.textContent = d.portada ? "Listo, con portada. Pulsa Guardar." : "No hay portada en internet: pon una foto.";
+        };
         $("#resultados").append(b);
       }
     }
@@ -629,9 +718,7 @@ function pintarAnillo(items, def) {
     const b = document.createElement("button");
     b.className = "item";
     b.setAttribute("aria-label", `${x.titulo} — ${def.autor(x) || ""}`);
-    b.innerHTML = x.portada
-      ? `<img class="portada" loading="lazy" src="${esc(x.portada)}" alt="" onerror="this.outerHTML='<div class=portada>${esc(x.titulo).replace(/'/g, "")}</div>'">`
-      : `<div class="portada">${esc(x.titulo)}</div>`;
+    b.innerHTML = portadaHTML(x);
     // grosor de la funda: cantos y trasera
     b.insertAdjacentHTML("beforeend", '<span class="canto izq"></span><span class="canto der"></span><span class="canto sup"></span><span class="canto inf"></span><span class="trasera"></span>');
     if (x.portada) b.querySelector(".trasera").style.backgroundImage = `url("${x.portada.replace(/"/g, "%22")}")`;
