@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#141414"/>
+  <!-- lomos de libros -->
+  <rect x="112" y="132" width="44" height="248" rx="6" fill="#fff"/>
+  <rect x="168" y="164" width="36" height="216" rx="6" fill="#fff" opacity=".78"/>
+  <!-- vinilo -->
+  <circle cx="318" cy="276" r="104" fill="#fff"/>
+  <circle cx="318" cy="276" r="78" fill="none" stroke="#141414" stroke-width="3" opacity=".25"/>
+  <circle cx="318" cy="276" r="56" fill="none" stroke="#141414" stroke-width="3" opacity=".25"/>
+  <circle cx="318" cy="276" r="30" fill="#141414"/>
+  <circle cx="318" cy="276" r="7" fill="#fff"/>
+  <!-- estante -->
+  <rect x="96" y="388" width="320" height="10" rx="5" fill="#fff"/>
+</svg>
