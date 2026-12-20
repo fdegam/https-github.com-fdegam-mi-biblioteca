@@ -70,8 +70,11 @@ dialog label input, dialog label select, dialog label textarea { display: block;
 .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .75rem; }
 .campos .ancho { grid-column: 1 / -1; }
 .buscador { background: var(--gris); padding: .8rem; border-radius: 14px; margin-bottom: 1rem; }
-.fila { display: flex; gap: .4rem; }
-.fila input { flex: 1; }
+.fila { display: flex; gap: .4rem; flex-wrap: wrap; }
+.fila input { flex: 1 1 100%; }
+.fila button, .fila .boton-foto { flex: 1; justify-content: center; }
+.ayuda button { padding: .25rem .7rem; margin-left: .3rem; }
+.ayuda a { color: var(--tinta); }
 #camara { width: 100%; border-radius: 12px; margin-top: .5rem; }
 .ayuda { font-size: .82rem; color: var(--suave); margin: .4rem 0 0; }
 .resultados { display: flex; flex-direction: column; gap: .3rem; margin-top: .4rem; }

@@ -249,6 +249,24 @@ async function buscarLibro(isbn) {
       };
     }
   } catch {}
+  // 3) Open Library (búsqueda general) y Google Books sin filtro
+  try {
+    const r = await (await fetch(`https://openlibrary.org/search.json?isbn=${isbn}&fields=title,author_name,publisher,first_publish_year,number_of_pages_median,cover_i`)).json();
+    const b = r.docs?.[0];
+    if (b) {
+      return {
+        isbn, titulo: b.title, autor: (b.author_name || []).join(", "), editorial: (b.publisher || [])[0] || "",
+        anio: b.first_publish_year || "", paginas: b.number_of_pages_median || "",
+        portada: b.cover_i ? `https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg` : "",
+      };
+    }
+  } catch {}
+  try {
+    const r = await (await fetch(`https://www.googleapis.com/books/v1/volumes?q=${isbn}`)).json();
+    const v = r.items?.find((i) => (i.volumeInfo.industryIdentifiers || []).some((x) => x.identifier === isbn))?.volumeInfo;
+    if (v) return { isbn, titulo: v.title, autor: (v.authors || []).join(", "), editorial: v.publisher || "",
+      anio: (v.publishedDate || "").slice(0, 4), portada: (v.imageLinks?.thumbnail || "").replace("http://", "https://") };
+  } catch {}
   return { isbn };
 }
 
@@ -308,10 +326,23 @@ async function buscar() {
   $("#resultados").innerHTML = "";
   try {
     if (estado.col === "libros") {
+      const limpio = v.replace(/[^0-9Xx]/g, "");
+      if (/^\d{12,13}$/.test(limpio) && !/^97[89]/.test(limpio)) {
+        msg.innerHTML = `Este código no es de un libro (los ISBN empiezan por 978 o 979). ¿Es un disco? <button type="button" id="ir-discos">Buscarlo en Discos</button>`;
+        $("#ir-discos").onclick = () => {
+          $("#dlg-ficha").close();
+          document.querySelector('.tab[data-col="discos"]').click();
+          abrirFicha(null);
+          $("#codigo").value = limpio;
+          buscar();
+        };
+        return;
+      }
       const d = await buscarLibro(v);
       rellenar(d);
-      msg.textContent = d.titulo ? `Encontrado: ${d.titulo}. Revisa los datos y pulsa Guardar.` :
-        "No lo he encontrado. Rellena los datos a mano.";
+      if (d.titulo) msg.textContent = `Encontrado: ${d.titulo}. Revisa los datos y pulsa Guardar.`;
+      else msg.innerHTML = `Este libro aún no está en las bases de datos gratuitas (pasa con libros muy recientes).
+        Rellena título y autor a mano. <a href="https://www.google.com/search?q=isbn+${encodeURIComponent(limpio)}" target="_blank" rel="noopener">Buscar el ISBN en Google</a>`;
     } else {
       const res = await buscarDiscos(v);
       if (!res.length) { msg.textContent = "No lo he encontrado. Prueba con «artista álbum» o rellénalo a mano."; return; }
