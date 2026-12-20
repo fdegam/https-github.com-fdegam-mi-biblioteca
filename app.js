@@ -375,7 +375,10 @@ async function buscarMusicBrainz(limpio) {
   const q = /^\d{8,14}$/.test(limpio)
     ? `barcode:${limpio}` + (limpio.length === 13 && limpio[0] === "0" ? ` OR barcode:${limpio.slice(1)}` : "")
     : limpio;
-  const r = await (await fetch(`https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(q)}&fmt=json&limit=8`)).json();
+  const url = `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(q)}&fmt=json&limit=8`;
+  let resp = await fetch(url);
+  if (!resp.ok) { await new Promise((ok) => setTimeout(ok, 1200)); resp = await fetch(url); }
+  const r = await resp.json();
   return (r.releases || []).map((x) => ({
     titulo: x.title,
     artista: (x["artist-credit"] || []).map((a) => a.name + (a.joinphrase || "")).join(""),
@@ -477,29 +480,66 @@ function codigoLeido(valor) {
 }
 
 let flujo = null;
+// Comprueba el dígito de control de EAN-13, EAN-8 y UPC-A: descarta lecturas a medias
+function codigoValido(c) {
+  if (!/^(\d{8}|\d{12}|\d{13})$/.test(c)) return false;
+  const d = c.split("").map(Number), control = d.pop();
+  const suma = d.reverse().reduce((t, n, i) => t + n * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - (suma % 10)) % 10 === control;
+}
+
 async function escanear() {
   if (flujo) { detenerCamara(); return; }
   const msg = $("#estado-busqueda");
   const det = await obtenerDetector();
   const video = $("#camara");
   flujo = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+    video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
     audio: false,
   });
+  // enfoque continuo y algo de zoom si la cámara lo permite (ayuda mucho a leer de cerca)
+  const pista = flujo.getVideoTracks()[0];
+  try {
+    const cap = pista.getCapabilities?.() || {};
+    const ajustes = {};
+    if (cap.focusMode?.includes("continuous")) ajustes.focusMode = "continuous";
+    if (cap.zoom) ajustes.zoom = Math.min(cap.zoom.max, Math.max(cap.zoom.min, 1.5));
+    if (Object.keys(ajustes).length) await pista.applyConstraints({ advanced: [ajustes] });
+  } catch {}
   video.srcObject = flujo;
   video.muted = true;
   video.setAttribute("playsinline", "");
   video.hidden = false;
+  $("#visor").hidden = false;
   await video.play();
   $("#btn-escanear").classList.add("activo"); $("#btn-escanear span").textContent = "Parar";
-  msg.textContent = "Apunta al código de barras, que se vea entero y nítido. Si no lo lee, usa «Hacer foto».";
+  msg.textContent = "Pon el código de barras dentro del recuadro, a un palmo, con buena luz.";
+
+  const lienzo = document.createElement("canvas");
+  const ctx = lienzo.getContext("2d", { willReadFrequently: true });
+  let ultimo = "", repeticiones = 0, vuelta = 0;
   const bucle = async () => {
     if (!flujo) return;
-    if (video.readyState >= 2) {
-      const codigos = await det.detect(video).catch(() => []);
-      if (codigos.length && flujo) return codigoLeido(codigos[0].rawValue);
+    if (video.readyState >= 2 && video.videoWidth) {
+      // alterna: zona central ampliada (donde está el recuadro) e imagen completa
+      const w = video.videoWidth, h = video.videoHeight;
+      let fuente = video;
+      if (vuelta++ % 3 !== 2) {
+        const cw = Math.round(w * 0.8), ch = Math.round(h * 0.45);
+        lienzo.width = cw; lienzo.height = ch;
+        ctx.drawImage(video, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, cw, ch);
+        fuente = lienzo;
+      }
+      const codigos = await det.detect(fuente).catch(() => []);
+      const bueno = codigos.map((c) => c.rawValue).find(codigoValido);
+      if (bueno && flujo) {
+        // pide dos lecturas iguales seguidas para no equivocarse de número
+        repeticiones = bueno === ultimo ? repeticiones + 1 : 1;
+        ultimo = bueno;
+        if (repeticiones >= 2) return codigoLeido(bueno);
+      }
     }
-    setTimeout(bucle, 200);
+    setTimeout(bucle, 90);
   };
   bucle();
 }
@@ -507,6 +547,7 @@ function detenerCamara() {
   flujo?.getTracks().forEach((t) => t.stop());
   flujo = null;
   $("#camara").hidden = true;
+  $("#visor").hidden = true;
   $("#btn-escanear").classList.remove("activo"); $("#btn-escanear span").textContent = "Escanear";
 }
 $("#btn-escanear").onclick = () => escanear().catch((e) => {
@@ -525,7 +566,8 @@ $("#foto").onchange = async (e) => {
     const det = await obtenerDetector();
     const img = await createImageBitmap(archivo);
     const codigos = await det.detect(img);
-    if (codigos.length) codigoLeido(codigos[0].rawValue);
+    const bueno = codigos.map((c) => c.rawValue).find(codigoValido);
+    if (bueno) codigoLeido(bueno);
     else msg.textContent = "No encuentro el código en la foto. Hazla más cerca y recta, o escribe el número.";
   } catch (err) {
     msg.textContent = "No se pudo leer la foto. Escribe el número que hay bajo el código.";

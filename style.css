@@ -343,3 +343,17 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 .anillo .canto.sup { transform: rotateX(90deg) translateZ(calc(var(--disco) / 2)); }
 .anillo .canto.inf { transform: rotateX(-90deg) translateZ(calc(var(--disco) / 2)); }
 .anillo .trasera { background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: .7rem; color: var(--suave); }
+
+/* Visor del escáner con recuadro guía */
+.visor { position: relative; margin-top: 10px; border-radius: 12px; overflow: hidden; background: #000; }
+.visor #camara { display: block; margin: 0; border-radius: 0; max-height: 46dvh; }
+.marco-codigo {
+  position: absolute; left: 10%; right: 10%; top: 27.5%; bottom: 27.5%;
+  border: 2px solid #fff; border-radius: 10px; box-shadow: 0 0 0 999px rgba(0,0,0,.35);
+  pointer-events: none;
+}
+.marco-codigo::after {
+  content: ""; position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: #ff3b30; opacity: .85;
+  animation: barrido 1.6s ease-in-out infinite alternate;
+}
+@keyframes barrido { from { transform: translateY(-28px); } to { transform: translateY(28px); } }
