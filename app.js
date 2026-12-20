@@ -17,7 +17,7 @@ const COLECCIONES = {
       ["genero", "Género"],
       ["estado", "Estado", "", ["Pendiente", "Leyendo", "Leído"]],
       ["ubicacion", "Ubicación (estantería, habitación…)", "ancho"],
-      ["portada", "Enlace a la portada", "ancho"],
+      ["portada", "Portada", "oculto"],
       ["notas", "Notas", "ancho", "textarea"],
     ],
     autor: (x) => x.autor,
@@ -36,7 +36,7 @@ const COLECCIONES = {
       ["genero", "Género"],
       ["codigo", "Código de barras"],
       ["ubicacion", "Ubicación"],
-      ["portada", "Enlace a la portada", "ancho"],
+      ["portada", "Portada", "oculto"],
       ["notas", "Notas", "ancho", "textarea"],
     ],
     autor: (x) => x.artista,
@@ -171,11 +171,16 @@ function abrirFicha(item) {
     if (Array.isArray(tipo)) control = `<select name="${k}">${tipo.map((o) => `<option ${o === (item?.[k] ?? v) ? "selected" : ""}>${o}</option>`).join("")}</select>`;
     else if (tipo === "textarea") control = `<textarea name="${k}" rows="2">${v}</textarea>`;
     else control = `<input name="${k}" value="${v}">`;
+    if (cls === "oculto") return `<input type="hidden" name="${k}" value="${v}">`;
     return `<label class="${cls}">${etq}${control}</label>`;
   }).join("");
   $("#campos").querySelectorAll("input,select,textarea").forEach((el) => (el.disabled = !editor));
+  estado.portadaNueva = null;
+  $("#dlg-ficha").classList.toggle("discos-ficha", estado.col === "discos");
+  $("#btn-portada").hidden = !editor;
+  $("#nota-portada").hidden = !editor;
+  pintarPortada();
   $("#dlg-ficha").showModal();
-  if (!item) $("#codigo").focus();
 }
 
 function rellenar(datos) {
@@ -183,6 +188,69 @@ function rellenar(datos) {
     const el = $(`#campos [name="${k}"]`);
     if (el && v) el.value = v;
   }
+  if (!estado.portadaNueva) pintarPortada();
+}
+
+// ---------- Portada: vista previa y foto propia ----------
+function pintarPortada() {
+  const caja = $("#vista-portada");
+  const url = estado.portadaNueva || $('#campos [name="portada"]')?.value;
+  const titulo = $('#campos [name="titulo"]')?.value || "Sin portada";
+  caja.style.backgroundImage = url ? `url("${url}")` : "";
+  caja.style.backgroundSize = "cover";
+  caja.style.backgroundPosition = "center";
+  caja.textContent = url ? "" : titulo;
+}
+
+function reducirImagen(archivo, max = 900) {
+  return new Promise((ok, mal) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      ok(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = mal;
+    img.src = URL.createObjectURL(archivo);
+  });
+}
+
+$("#foto-portada").onchange = async (e) => {
+  const archivo = e.target.files[0];
+  e.target.value = "";
+  if (!archivo) return;
+  try {
+    estado.portadaNueva = await reducirImagen(archivo);
+    pintarPortada();
+  } catch {
+    avisar("No se pudo abrir esa imagen");
+  }
+};
+
+async function subirPortada(id, dataUrl) {
+  const ruta = `portadas/${id}-${Date.now().toString(36)}.jpg`;
+  const r = await fetch(`https://api.github.com/repos/${cfg.repo}/contents/${ruta}`, {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json" },
+    body: JSON.stringify({ message: "Portada: " + id, content: dataUrl.split(",")[1] }),
+  });
+  if (!r.ok) throw new Error((await r.json()).message || r.status);
+  return ruta;
+}
+
+// Comprueba si existe una imagen (para elegir la portada exacta de la edición)
+function existeImagen(url) {
+  return new Promise((ok) => {
+    const i = new Image();
+    i.onload = () => ok(i.naturalWidth > 10);
+    i.onerror = () => ok(false);
+    i.src = url;
+    setTimeout(() => ok(false), 6000);
+  });
 }
 
 $("#form-ficha").onsubmit = async (e) => {
@@ -194,10 +262,17 @@ $("#form-ficha").onsubmit = async (e) => {
   for (const [k] of COLECCIONES[estado.col].campos) item[k] = (datos[k] ?? "").trim();
   if (!item.titulo) { avisar("Falta el título"); return; }
   const lista = estado.datos[estado.col];
+  const id = estado.editando?.id || (estado.col === "libros" ? "l-" : "d-") + Date.now().toString(36);
+  if (estado.portadaNueva) {
+    if (cfg.token && cfg.repo) {
+      try { item.portada = await subirPortada(id, estado.portadaNueva); }
+      catch (err) { avisar("No se pudo subir la portada: " + err.message); return; }
+    } else item.portada = estado.portadaNueva;
+  }
   if (estado.editando) {
     Object.assign(estado.editando, item);
   } else {
-    item.id = (estado.col === "libros" ? "l-" : "d-") + Date.now().toString(36);
+    item.id = id;
     item.anadido = new Date().toISOString().slice(0, 10);
     lista.push(item);
   }
@@ -339,15 +414,25 @@ async function buscar() {
         return;
       }
       const d = await buscarLibro(v);
+      const isbn = d.isbn || limpio;
+      const exacta = `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`;
+      if (d.titulo && await existeImagen(exacta)) d.portada = exacta.replace("?default=false", "");
       rellenar(d);
       if (d.titulo) msg.textContent = `Encontrado: ${d.titulo}. Revisa los datos y pulsa Guardar.`;
-      else msg.innerHTML = `Este libro aún no está en las bases de datos gratuitas (pasa con libros muy recientes).
-        Rellena título y autor a mano. <a href="https://www.google.com/search?q=isbn+${encodeURIComponent(limpio)}" target="_blank" rel="noopener">Buscar el ISBN en Google</a>`;
+      else msg.innerHTML = `Este libro aún no está en ninguna base de datos pública (pasa con ediciones muy recientes).
+        Escribe solo el título y el autor y pon una foto de la portada. <a href="https://www.google.com/search?q=isbn+${encodeURIComponent(limpio)}" target="_blank" rel="noopener">Buscar el ISBN en Google</a>`;
     } else {
       const res = await buscarDiscos(v);
       if (!res.length) { msg.textContent = "No lo he encontrado. Prueba con «artista álbum» o rellénalo a mano."; return; }
-      msg.textContent = "Elige la edición que tienes:";
       $("#resultados").innerHTML = "";
+      const porCodigo = /^\d{8,14}$/.test(v.replace(/\D/g, "")) && v.replace(/\D/g, "").length === v.trim().length;
+      if (porCodigo) {
+        rellenar(res[0]);
+        msg.textContent = res.length > 1
+          ? `Encontrado: ${res[0].titulo}. Si tu edición es otra, elígela aquí abajo:`
+          : `Encontrado: ${res[0].titulo}. Revisa y pulsa Guardar.`;
+        if (res.length === 1) return;
+      } else msg.textContent = "Elige la edición que tienes:";
       for (const d of res) {
         const b = document.createElement("button");
         b.type = "button";
@@ -404,7 +489,7 @@ async function escanear() {
   video.setAttribute("playsinline", "");
   video.hidden = false;
   await video.play();
-  $("#btn-escanear").textContent = "✕";
+  $("#btn-escanear").classList.add("activo"); $("#btn-escanear span").textContent = "Parar";
   msg.textContent = "Apunta al código de barras, que se vea entero y nítido. Si no lo lee, usa «Hacer foto».";
   const bucle = async () => {
     if (!flujo) return;
@@ -420,7 +505,7 @@ function detenerCamara() {
   flujo?.getTracks().forEach((t) => t.stop());
   flujo = null;
   $("#camara").hidden = true;
-  $("#btn-escanear").textContent = "📷";
+  $("#btn-escanear").classList.remove("activo"); $("#btn-escanear span").textContent = "Escanear";
 }
 $("#btn-escanear").onclick = () => escanear().catch((e) => {
   detenerCamara();
