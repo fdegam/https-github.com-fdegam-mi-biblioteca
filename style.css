@@ -290,16 +290,16 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 @media (min-width: 1024px) { .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); column-gap: 32px; row-gap: 40px; } }
 
 /* ---------- Anillo 3D de discos ---------- */
-:root { --disco: 84px; }
-@media (min-width: 700px) { :root { --disco: 120px; } }
-@media (min-width: 1024px) { :root { --disco: 130px; } }
+:root { --disco: 120px; }
+@media (min-width: 700px) { :root { --disco: 150px; } }
+@media (min-width: 1024px) { :root { --disco: 170px; } }
 .anillo {
   position: relative; height: calc(100dvh - 170px); min-height: 420px;
   overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab;
 }
 .anillo:active { cursor: grabbing; }
-.anillo .escena { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 50% 0%; }
-.anillo .rueda { position: absolute; left: 50%; top: 44%; transform-style: preserve-3d; }
+.anillo .escena { position: absolute; inset: 0; perspective: 1100px; perspective-origin: 50% 20%; }
+.anillo .rueda { position: absolute; left: 50%; top: 46%; transform-style: preserve-3d; }
 .anillo .item {
   position: absolute; width: var(--disco); height: var(--disco);
   left: calc(var(--disco) / -2); top: calc(var(--disco) / -2);
@@ -323,3 +323,6 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 @media (max-width: 699px) {
   .anillo .rotulo { bottom: calc(96px + env(safe-area-inset-bottom)); left: var(--margen); right: var(--margen); max-width: none; text-align: left; }
 }
+.anillo .rotulo { z-index: 5; }
+.anillo .rotulo b, .anillo .rotulo span { text-shadow: 0 0 18px #fff, 0 0 8px #fff, 0 0 2px #fff; }
+.anillo .rotulo span { color: #444; }

@@ -604,14 +604,14 @@ function medirAnillo() {
   const ancho = $("#lista").clientWidth || innerWidth;
   anillo.paso = 360 / n;
   // radio según cuántos discos haya, sin salirse de la pantalla
-  anillo.radio = Math.min(ancho * 0.36, Math.max(lado * 1.1, (n * lado * 0.3) / (2 * Math.PI)));
+  anillo.radio = Math.min(ancho * 0.42, Math.max(lado * 1.2, (n * lado * 0.32) / (2 * Math.PI)));
 }
 
 function dibujarAnillo() {
   const lista = $("#lista");
   if (!lista.classList.contains("anillo")) return;
   const rueda = lista.querySelector(".rueda");
-  rueda.style.transform = `translateZ(${-anillo.radio * 0.6}px) rotateX(-24deg) rotateY(${anillo.giro}deg)`;
+  rueda.style.transform = `rotateX(-14deg) rotateY(${anillo.giro}deg)`;
   let mejor = null, dist = 999;
   anillo.items.forEach(({ el, x }, i) => {
     const a = i * anillo.paso;
