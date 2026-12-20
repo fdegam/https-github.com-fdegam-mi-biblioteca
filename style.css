@@ -288,3 +288,38 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 .grid .portada, .grid.discos .portada { width: 100%; max-width: none; }
 @media (min-width: 700px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; row-gap: 36px; } }
 @media (min-width: 1024px) { .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); column-gap: 32px; row-gap: 40px; } }
+
+/* ---------- Anillo 3D de discos ---------- */
+:root { --disco: 84px; }
+@media (min-width: 700px) { :root { --disco: 120px; } }
+@media (min-width: 1024px) { :root { --disco: 130px; } }
+.anillo {
+  position: relative; height: calc(100dvh - 170px); min-height: 420px;
+  overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab;
+}
+.anillo:active { cursor: grabbing; }
+.anillo .escena { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 50% 0%; }
+.anillo .rueda { position: absolute; left: 50%; top: 44%; transform-style: preserve-3d; }
+.anillo .item {
+  position: absolute; width: var(--disco); height: var(--disco);
+  left: calc(var(--disco) / -2); top: calc(var(--disco) / -2);
+  padding: 0; border: 0; background: none; cursor: pointer;
+  backface-visibility: visible;
+}
+.anillo .portada {
+  width: 100%; height: 100%; max-width: none; aspect-ratio: 1; border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.15); font-size: .7rem;
+}
+.anillo .rotulo {
+  position: absolute; right: var(--margen); bottom: calc(24px + env(safe-area-inset-bottom));
+  text-align: right; max-width: 70%; pointer-events: none;
+}
+.anillo .rotulo b {
+  display: block; font-size: clamp(1.8rem, 6vw, 3.2rem); font-weight: 500; letter-spacing: -.03em; line-height: 1.05;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.anillo .rotulo span { display: block; margin-top: 6px; color: var(--suave); font-size: .9rem; }
+.anillo .pista { position: absolute; left: var(--margen); top: 4px; margin: 0; font-size: .8rem; color: var(--suave); pointer-events: none; }
+@media (max-width: 699px) {
+  .anillo .rotulo { bottom: calc(96px + env(safe-area-inset-bottom)); left: var(--margen); right: var(--margen); max-width: none; text-align: left; }
+}

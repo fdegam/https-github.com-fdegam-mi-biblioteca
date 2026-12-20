@@ -43,7 +43,7 @@ const COLECCIONES = {
   },
 };
 
-const estado = { vista: localStorage.getItem("bib-vista") || "grid", col: "libros", datos: { libros: [], discos: [] }, sha: {}, editando: null };
+const estado = { vista: localStorage.getItem("bib-vista-libros") || "grid", col: "libros", datos: { libros: [], discos: [] }, sha: {}, editando: null };
 
 // ---------- Configuración (repositorio + token, solo en este navegador) ----------
 function repoPorDefecto() {
@@ -115,8 +115,10 @@ function pintar() {
   if (orden === "anadido") items.reverse();
 
   const lista = $("#lista");
-  lista.className = (estado.vista === "estante" ? "estante " : "grid ") + estado.col;
+  lista.className = (estado.vista === "estante" ? "estante " : estado.vista === "anillo" ? "anillo " : "grid ") + estado.col;
   lista.innerHTML = "";
+  if (estado.vista === "anillo") { pintarAnillo(items, def); $("#vacio").hidden = items.length > 0;
+    for (const c of Object.keys(COLECCIONES)) $("#n-" + c).textContent = estado.datos[c].length; return; }
   for (const x of items) {
     const b = document.createElement("button");
     b.className = "item";
@@ -564,11 +566,115 @@ document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => {
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
   estado.col = t.dataset.col;
   $("#buscar").value = "";
+  prepararVistas();
   prepararFiltros();
   pintar();
 }));
 ["#buscar", "#filtro-genero", "#filtro-extra", "#orden"].forEach((s) => $(s).addEventListener("input", pintar));
 $("#btn-anadir").onclick = () => abrirFicha(null);
+
+// ---------- Vista anillo 3D (discos) ----------
+const anillo = { giro: 0, vel: 0, items: [], radio: 300, paso: 10, arrastre: null, movido: 0, raf: 0 };
+const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function pintarAnillo(items, def) {
+  const lista = $("#lista");
+  lista.innerHTML = `<div class="escena"><div class="rueda"></div></div>
+    <div class="rotulo" aria-live="polite"><b></b><span></span></div>
+    <p class="pista">Desliza para girar · toca un disco para abrirlo</p>`;
+  const rueda = lista.querySelector(".rueda");
+  anillo.items = items.map((x) => {
+    const b = document.createElement("button");
+    b.className = "item";
+    b.setAttribute("aria-label", `${x.titulo} — ${def.autor(x) || ""}`);
+    b.innerHTML = x.portada
+      ? `<img class="portada" loading="lazy" src="${esc(x.portada)}" alt="" onerror="this.outerHTML='<div class=portada>${esc(x.titulo).replace(/'/g, "")}</div>'">`
+      : `<div class="portada">${esc(x.titulo)}</div>`;
+    b.onclick = () => { if (anillo.movido < 6) abrirFicha(x); };
+    rueda.append(b);
+    return { el: b, x };
+  });
+  medirAnillo();
+  dibujarAnillo();
+}
+
+function medirAnillo() {
+  const n = Math.max(anillo.items.length, 1);
+  const lado = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--disco")) || 140;
+  const ancho = $("#lista").clientWidth || innerWidth;
+  anillo.paso = 360 / n;
+  // radio según cuántos discos haya, sin salirse de la pantalla
+  anillo.radio = Math.min(ancho * 0.36, Math.max(lado * 1.1, (n * lado * 0.3) / (2 * Math.PI)));
+}
+
+function dibujarAnillo() {
+  const lista = $("#lista");
+  if (!lista.classList.contains("anillo")) return;
+  const rueda = lista.querySelector(".rueda");
+  rueda.style.transform = `translateZ(${-anillo.radio * 0.6}px) rotateX(-24deg) rotateY(${anillo.giro}deg)`;
+  let mejor = null, dist = 999;
+  anillo.items.forEach(({ el, x }, i) => {
+    const a = i * anillo.paso;
+    el.style.transform = `rotateY(${a}deg) translateZ(${anillo.radio}px) rotateY(90deg)`;
+    // el disco que mira de frente a la derecha es el "seleccionado"
+    const rel = ((a + anillo.giro - 90) % 360 + 540) % 360 - 180;
+    if (Math.abs(rel) < dist) { dist = Math.abs(rel); mejor = x; }
+  });
+  const r = lista.querySelector(".rotulo");
+  if (mejor && r.dataset.id !== mejor.id) {
+    r.dataset.id = mejor.id;
+    r.querySelector("b").textContent = mejor.titulo;
+    r.querySelector("span").textContent = [mejor.artista, mejor.anio].filter(Boolean).join(" · ");
+  }
+}
+
+function inercia() {
+  anillo.raf = 0;
+  if (anillo.arrastre || Math.abs(anillo.vel) < 0.02) return;
+  anillo.giro += anillo.vel;
+  anillo.vel *= 0.95;
+  dibujarAnillo();
+  anillo.raf = requestAnimationFrame(inercia);
+}
+function empujar(v) {
+  anillo.vel = sinMovimiento ? 0 : v;
+  if (sinMovimiento) { anillo.giro += v * 8; dibujarAnillo(); return; }
+  if (!anillo.raf) anillo.raf = requestAnimationFrame(inercia);
+}
+
+$("#lista").addEventListener("pointerdown", (e) => {
+  if (!$("#lista").classList.contains("anillo")) return;
+  anillo.arrastre = { x: e.clientX, t: e.timeStamp };
+  anillo.movido = 0;
+  anillo.vel = 0;
+});
+addEventListener("pointermove", (e) => {
+  const d = anillo.arrastre;
+  if (!d) return;
+  const dx = e.clientX - d.x;
+  anillo.movido += Math.abs(dx);
+  anillo.giro += dx * 0.25;
+  anillo.vel = (dx * 0.25) / Math.max(1, e.timeStamp - d.t) * 16;
+  d.x = e.clientX; d.t = e.timeStamp;
+  dibujarAnillo();
+});
+addEventListener("pointerup", () => {
+  if (!anillo.arrastre) return;
+  anillo.arrastre = null;
+  empujar(anillo.vel);
+});
+addEventListener("pointercancel", () => { anillo.arrastre = null; });
+$("#lista").addEventListener("wheel", (e) => {
+  if (!$("#lista").classList.contains("anillo")) return;
+  e.preventDefault();
+  empujar(anillo.vel + (e.deltaY + e.deltaX) * 0.02);
+}, { passive: false });
+addEventListener("keydown", (e) => {
+  if (!$("#lista").classList.contains("anillo") || document.querySelector("dialog[open]")) return;
+  if (e.key === "ArrowLeft") empujar(-2.5);
+  if (e.key === "ArrowRight") empujar(2.5);
+});
+addEventListener("resize", () => { if ($("#lista").classList.contains("anillo")) { medirAnillo(); dibujarAnillo(); } });
 
 // ---------- Vista estantería 3D ----------
 function girarEstante() {
@@ -586,15 +692,26 @@ function girarEstante() {
 }
 $("#lista").addEventListener("scroll", () => requestAnimationFrame(girarEstante), { passive: true });
 window.addEventListener("resize", girarEstante);
+const ICONO_ESTANTE = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M8.5 4v16M13 6l4 14M3 20h18"/></svg>';
+const ICONO_ANILLO = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4.5"/><path d="M7 9.2v5.6M12 7.5v9M17 9.2v5.6"/></svg>';
+function prepararVistas() {
+  const especial = estado.col === "discos" ? "anillo" : "estante";
+  estado.vista = localStorage.getItem("bib-vista-" + estado.col) || (estado.col === "discos" ? "anillo" : "grid");
+  const b2 = document.querySelectorAll(".vista")[1];
+  b2.dataset.vista = especial;
+  b2.innerHTML = especial === "anillo" ? ICONO_ANILLO : ICONO_ESTANTE;
+  b2.setAttribute("aria-label", especial === "anillo" ? "Anillo 3D" : "Estantería");
+  document.querySelectorAll(".vista").forEach((x) => x.classList.toggle("active", x.dataset.vista === estado.vista));
+}
 document.querySelectorAll(".vista").forEach((b) => {
-  b.classList.toggle("active", b.dataset.vista === estado.vista);
   b.onclick = () => {
     estado.vista = b.dataset.vista;
-    localStorage.setItem("bib-vista", estado.vista);
+    localStorage.setItem("bib-vista-" + estado.col, estado.vista);
     document.querySelectorAll(".vista").forEach((x) => x.classList.toggle("active", x === b));
     pintar();
   };
 });
+prepararVistas();
 function modoEdicion() {
   const puede = !!cfg.token;
   $("#btn-anadir").hidden = !puede;
