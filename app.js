@@ -590,6 +590,10 @@ function pintarAnillo(items, def) {
     b.innerHTML = x.portada
       ? `<img class="portada" loading="lazy" src="${esc(x.portada)}" alt="" onerror="this.outerHTML='<div class=portada>${esc(x.titulo).replace(/'/g, "")}</div>'">`
       : `<div class="portada">${esc(x.titulo)}</div>`;
+    // grosor de la funda: cantos y trasera
+    b.insertAdjacentHTML("beforeend", '<span class="canto izq"></span><span class="canto der"></span><span class="canto sup"></span><span class="canto inf"></span><span class="trasera"></span>');
+    if (x.portada) b.querySelector(".trasera").style.backgroundImage = `url("${x.portada.replace(/"/g, "%22")}")`;
+    else b.querySelector(".trasera").textContent = x.titulo;
     b.onclick = () => { if (anillo.movido < 6) abrirFicha(x); };
     rueda.append(b);
     return { el: b, x };

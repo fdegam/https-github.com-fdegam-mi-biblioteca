@@ -326,3 +326,20 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 .anillo .rotulo { z-index: 5; }
 .anillo .rotulo b, .anillo .rotulo span { text-shadow: 0 0 18px #fff, 0 0 8px #fff, 0 0 2px #fff; }
 .anillo .rotulo span { color: #444; }
+
+/* Grosor de las fundas en el anillo */
+.anillo { --grosor: 6px; }
+.anillo .item { transform-style: preserve-3d; }
+.anillo .item .portada { position: absolute; inset: 0; transform: translateZ(calc(var(--grosor) / 2)); backface-visibility: hidden; }
+.anillo .trasera {
+  position: absolute; inset: 0; border-radius: 3px; background: #e4e0d8;
+  transform: rotateY(180deg) translateZ(calc(var(--grosor) / 2)); backface-visibility: hidden;
+}
+.anillo .canto { position: absolute; background: linear-gradient(90deg, #1c1c1c, #3a3a3a 50%, #1c1c1c); }
+.anillo .canto.izq, .anillo .canto.der { top: 0; width: var(--grosor); height: 100%; left: calc(50% - var(--grosor) / 2); }
+.anillo .canto.izq { transform: rotateY(-90deg) translateZ(calc(var(--disco) / 2)); }
+.anillo .canto.der { transform: rotateY(90deg) translateZ(calc(var(--disco) / 2)); }
+.anillo .canto.sup, .anillo .canto.inf { left: 0; height: var(--grosor); width: 100%; top: calc(50% - var(--grosor) / 2); background: linear-gradient(#1c1c1c, #3a3a3a 50%, #1c1c1c); }
+.anillo .canto.sup { transform: rotateX(90deg) translateZ(calc(var(--disco) / 2)); }
+.anillo .canto.inf { transform: rotateX(-90deg) translateZ(calc(var(--disco) / 2)); }
+.anillo .trasera { background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: .7rem; color: var(--suave); }
