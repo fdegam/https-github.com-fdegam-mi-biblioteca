@@ -57,9 +57,14 @@ const cfg = {
 };
 
 // ---------- Carga y guardado ----------
+const PREFIJO = { libros: "l-", discos: "d-" };
+// Cada colección solo puede contener lo suyo (evita mezclar libros y discos)
+function limpiar(col, lista) {
+  return (Array.isArray(lista) ? lista : []).filter((x) => x && String(x.id || "").startsWith(PREFIJO[col]));
+}
 async function cargar(col) {
   const r = await fetch(COLECCIONES[col].archivo + "?t=" + Date.now());
-  estado.datos[col] = r.ok ? await r.json() : [];
+  estado.datos[col] = limpiar(col, r.ok ? await r.json() : []);
 }
 
 function b64(texto) {
@@ -74,7 +79,7 @@ async function guardarEnGitHub(col, mensaje) {
   if (actual.ok) estado.sha[col] = (await actual.json()).sha;
   const cuerpo = {
     message: mensaje,
-    content: b64(JSON.stringify(estado.datos[col], null, 2) + "\n"),
+    content: b64(JSON.stringify(limpiar(col, estado.datos[col]), null, 2) + "\n"),
     sha: estado.sha[col],
   };
   const r = await fetch(url, { method: "PUT", headers: cab, body: JSON.stringify(cuerpo) });
@@ -82,12 +87,11 @@ async function guardarEnGitHub(col, mensaje) {
   estado.sha[col] = (await r.json()).content.sha;
 }
 
-async function persistir(mensaje) {
+async function persistir(mensaje, col = estado.col) {
   if (!cfg.token || !cfg.repo) {
     avisar("Guardado solo en esta pantalla. Añade un token en ⚙️ Ajustes para guardarlo en GitHub.");
     return;
   }
-  const col = estado.col;
   try {
     await guardarEnGitHub(col, mensaje);
     localStorage.removeItem("bib-pendiente-" + col);
@@ -182,6 +186,7 @@ function esc(s) {
 function abrirFicha(item) {
   const def = COLECCIONES[estado.col];
   estado.editando = item || null;
+  estado.colFicha = estado.col;
   $("#ficha-titulo").textContent = item ? "Editar " + def.nombre : "Añadir " + def.nombre;
   $("#lbl-codigo").textContent = def.etiquetaCodigo;
   $("#codigo").value = "";
@@ -363,10 +368,11 @@ $("#form-ficha").onsubmit = async (e) => {
   const datos = Object.fromEntries(new FormData($("#campos").closest("form")));
   delete datos[""];
   const item = {};
-  for (const [k] of COLECCIONES[estado.col].campos) item[k] = (datos[k] ?? "").trim();
+  for (const [k] of COLECCIONES[estado.colFicha || estado.col].campos) item[k] = (datos[k] ?? "").trim();
   if (!item.titulo) { avisar("Falta el título"); return; }
-  const lista = estado.datos[estado.col];
-  const id = estado.editando?.id || (estado.col === "libros" ? "l-" : "d-") + Date.now().toString(36);
+  const col = estado.colFicha || estado.col;
+  const lista = estado.datos[col];
+  const id = estado.editando?.id || PREFIJO[col] + Date.now().toString(36);
   if (estado.portadaNueva) {
     if (cfg.token && cfg.repo) {
       try { item.portada = await subirPortada(id, estado.portadaNueva); }
@@ -383,17 +389,18 @@ $("#form-ficha").onsubmit = async (e) => {
   $("#dlg-ficha").close();
   prepararFiltros();
   pintar();
-  await persistir(`${estado.editando ? "Editar" : "Añadir"} ${COLECCIONES[estado.col].nombre}: ${item.titulo}`);
+  await persistir(`${estado.editando ? "Editar" : "Añadir"} ${COLECCIONES[col].nombre}: ${item.titulo}`, col);
 };
 
 $("#btn-borrar").onclick = async () => {
   const x = estado.editando;
   if (!x || !confirm(`¿Borrar «${x.titulo}»?`)) return;
-  estado.datos[estado.col] = estado.datos[estado.col].filter((y) => y !== x);
+  const col = estado.colFicha || estado.col;
+  estado.datos[col] = estado.datos[col].filter((y) => y !== x);
   $("#dlg-ficha").close();
   prepararFiltros();
   pintar();
-  await persistir(`Borrar ${COLECCIONES[estado.col].nombre}: ${x.titulo}`);
+  await persistir(`Borrar ${COLECCIONES[col].nombre}: ${x.titulo}`, col);
 };
 
 $("#btn-cancelar").onclick = () => { detenerCamara(); $("#dlg-ficha").close(); };
@@ -885,7 +892,13 @@ modoEdicion();
   await Promise.all(Object.keys(COLECCIONES).map(cargar));
   for (const col of Object.keys(COLECCIONES)) {
     const p = localStorage.getItem("bib-pendiente-" + col);
-    if (p) try { estado.datos[col] = JSON.parse(p); } catch {}
+    if (!p) continue;
+    try {
+      const pend = limpiar(col, JSON.parse(p));
+      // si lo pendiente es igual a lo guardado, no hay nada que subir
+      if (JSON.stringify(pend) === JSON.stringify(estado.datos[col])) localStorage.removeItem("bib-pendiente-" + col);
+      else estado.datos[col] = pend;
+    } catch { localStorage.removeItem("bib-pendiente-" + col); }
   }
   subirPendientes();
   prepararFiltros();
@@ -907,10 +920,7 @@ async function completarPortadas() {
     }
     if (cambios) {
       pintar();
-      const antes = estado.col;
-      estado.col = col;
-      await persistir(`Portadas encontradas (${cambios})`);
-      estado.col = antes;
+      await persistir(`Portadas encontradas (${cambios})`, col);
     }
   }
 }
