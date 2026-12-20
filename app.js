@@ -43,7 +43,7 @@ const COLECCIONES = {
   },
 };
 
-const estado = { col: "libros", datos: { libros: [], discos: [] }, sha: {}, editando: null };
+const estado = { vista: localStorage.getItem("bib-vista") || "grid", col: "libros", datos: { libros: [], discos: [] }, sha: {}, editando: null };
 
 // ---------- Configuración (repositorio + token, solo en este navegador) ----------
 function repoPorDefecto() {
@@ -115,7 +115,7 @@ function pintar() {
   if (orden === "anadido") items.reverse();
 
   const lista = $("#lista");
-  lista.className = "grid " + estado.col;
+  lista.className = (estado.vista === "estante" ? "estante " : "grid ") + estado.col;
   lista.innerHTML = "";
   for (const x of items) {
     const b = document.createElement("button");
@@ -123,11 +123,16 @@ function pintar() {
     const img = x.portada
       ? `<img class="portada" loading="lazy" src="${esc(x.portada)}" alt="" onerror="this.outerHTML='<div class=portada>${esc(x.titulo).replace(/'/g, "")}</div>'">`
       : `<div class="portada">${esc(x.titulo)}</div>`;
-    const tag = x[def.extra.campo] ? `<span class="etiqueta">${esc(x[def.extra.campo])}</span>` : "";
-    b.innerHTML = `${img}<h3>${esc(x.titulo)}</h3><p>${esc(def.autor(x) || "")}${x.anio ? " · " + esc(x.anio) : ""}</p>${tag}`;
+    const extra = esc(x[def.extra.campo] || "");
+    b.innerHTML = estado.vista === "estante"
+      ? `<span class="lomo"><b>${esc(x.titulo)}</b> ${esc(def.autor(x) || "")}</span>${img}`
+      : `<div class="cab"><span>${esc(x.titulo)}</span><span>${esc(x.anio || "")}</span></div>
+         <div class="marco">${img}</div>
+         <div class="pie"><span>${esc(def.autor(x) || "")}</span><b>${extra}</b></div>`;
     b.onclick = () => abrirFicha(x);
     lista.append(b);
   }
+  if (estado.vista === "estante") requestAnimationFrame(girarEstante);
   $("#vacio").hidden = items.length > 0;
   for (const c of Object.keys(COLECCIONES)) $("#n-" + c).textContent = estado.datos[c].length;
 }
@@ -374,6 +379,32 @@ document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => {
 }));
 ["#buscar", "#filtro-genero", "#filtro-extra", "#orden"].forEach((s) => $(s).addEventListener("input", pintar));
 $("#btn-anadir").onclick = () => abrirFicha(null);
+
+// ---------- Vista estantería 3D ----------
+function girarEstante() {
+  const lista = $("#lista");
+  if (!lista.classList.contains("estante")) return;
+  const centro = lista.scrollLeft + lista.clientWidth / 2;
+  for (const el of lista.children) {
+    const d = (el.offsetLeft + el.offsetWidth / 2 - centro) / el.offsetWidth;
+    const giro = Math.max(-1, Math.min(1, d)) * -70;
+    const z = -Math.min(Math.abs(d), 3) * 60;
+    el.style.transform = `translateZ(${z}px) rotateY(${giro}deg)`;
+    el.style.zIndex = 100 - Math.round(Math.abs(d) * 10);
+    el.classList.toggle("frente", Math.abs(d) < 0.5);
+  }
+}
+$("#lista").addEventListener("scroll", () => requestAnimationFrame(girarEstante), { passive: true });
+window.addEventListener("resize", girarEstante);
+document.querySelectorAll(".vista").forEach((b) => {
+  b.classList.toggle("active", b.dataset.vista === estado.vista);
+  b.onclick = () => {
+    estado.vista = b.dataset.vista;
+    localStorage.setItem("bib-vista", estado.vista);
+    document.querySelectorAll(".vista").forEach((x) => x.classList.toggle("active", x === b));
+    pintar();
+  };
+});
 function modoEdicion() {
   const puede = !!cfg.token;
   $("#btn-anadir").hidden = !puede;
