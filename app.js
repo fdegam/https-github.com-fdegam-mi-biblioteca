@@ -456,12 +456,24 @@ async function buscarLibro(isbn) {
   return { isbn };
 }
 
+// Un mismo código se escribe de varias formas: UPC-A de 12 cifras o EAN-13 con un 0 delante
+const sinCeros = (c) => String(c || "").replace(/\D/g, "").replace(/^0+/, "");
+function variantesCodigo(c) {
+  const n = sinCeros(c);
+  return [...new Set([c, n, n.padStart(12, "0"), n.padStart(13, "0")])].filter((x) => x.length >= 8);
+}
+
 async function buscarITunes(limpio) {
   const esCodigo = /^\d{8,14}$/.test(limpio);
-  const url = esCodigo
-    ? `https://itunes.apple.com/lookup?upc=${limpio}&entity=album&country=es`
-    : `https://itunes.apple.com/search?term=${encodeURIComponent(limpio)}&entity=album&limit=8&country=es`;
-  const r = await (await fetch(url)).json();
+  let r = { results: [] };
+  if (esCodigo) {
+    for (const v of variantesCodigo(limpio)) {
+      r = await (await fetch(`https://itunes.apple.com/lookup?upc=${v}&entity=album&country=es`)).json().catch(() => ({}));
+      if (r.results?.length) break;
+    }
+  } else {
+    r = await (await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(limpio)}&entity=album&limit=8&country=es`)).json();
+  }
   return (r.results || []).filter((x) => x.collectionName).map((x) => ({
     titulo: x.collectionName,
     artista: x.artistName,
@@ -475,20 +487,31 @@ async function buscarITunes(limpio) {
 
 async function buscarDiscos(consulta) {
   const limpio = consulta.trim();
-  const mb = await buscarMusicBrainz(limpio).catch(() => []);
+  let fallo = false;
+  const mb = await buscarMusicBrainz(limpio).catch(() => { fallo = true; return []; });
   if (mb.length) return mb;
-  return buscarITunes(limpio).catch(() => []);
+  const it = await buscarITunes(limpio).catch(() => []);
+  if (!it.length && fallo) throw new Error("ocupado");
+  return it;
 }
 
 async function buscarMusicBrainz(limpio) {
-  const q = /^\d{8,14}$/.test(limpio)
-    ? `barcode:${limpio}` + (limpio.length === 13 && limpio[0] === "0" ? ` OR barcode:${limpio.slice(1)}` : "")
-    : limpio;
+  const esCodigo = /^\d{8,14}$/.test(limpio);
+  const q = esCodigo ? variantesCodigo(limpio).map((v) => `barcode:${v}`).join(" OR ") : limpio;
   const url = `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(q)}&fmt=json&limit=8`;
-  let resp = await fetch(url);
-  if (!resp.ok) { await new Promise((ok) => setTimeout(ok, 1200)); resp = await fetch(url); }
+  // MusicBrainz responde «ocupado» muy a menudo: reintentar con paciencia en vez de rendirse
+  let resp;
+  for (let i = 0; i < 6; i++) {
+    resp = await fetch(url).catch(() => null);
+    if (resp?.ok) break;
+    if (i === 1) { const m = $("#estado-busqueda"); if (m) m.textContent = "La base de datos de discos está ocupada, sigo intentándolo…"; }
+    await new Promise((ok) => setTimeout(ok, 1000 + i * 800));
+  }
+  if (!resp?.ok) throw new Error("musicbrainz ocupado");
   const r = await resp.json();
-  return (r.releases || []).map((x) => ({
+  // con un código, quedarse SOLO con las ediciones que tienen exactamente ese código de barras
+  const lista = (r.releases || []).filter((x) => !esCodigo || sinCeros(x.barcode) === sinCeros(limpio));
+  return lista.map((x) => ({
     titulo: x.title,
     artista: (x["artist-credit"] || []).map((a) => a.name + (a.joinphrase || "")).join(""),
     anio: (x.date || "").slice(0, 4),
@@ -542,7 +565,14 @@ async function buscar() {
         Escribe solo el título y el autor y pon una foto de la portada. <a href="https://www.google.com/search?q=isbn+${encodeURIComponent(limpio)}" target="_blank" rel="noopener">Buscar el ISBN en Google</a>`;
     } else {
       const res = await buscarDiscos(v);
-      if (!res.length) { msg.textContent = "No lo he encontrado. Prueba con «artista álbum» o rellénalo a mano."; return; }
+      if (!res.length) {
+        const n = v.replace(/\D/g, "");
+        msg.innerHTML = /^\d{8,14}$/.test(n)
+          ? `El código ${n} es correcto, pero esa edición aún no está en las bases de datos públicas de discos.
+             Escribe «artista álbum» aquí arriba y pulsa Buscar. <a href="https://www.discogs.com/search/?q=${n}&type=all" target="_blank" rel="noopener">Ver el código en Discogs</a>`
+          : "No lo he encontrado. Prueba con «artista álbum» o rellénalo a mano.";
+        return;
+      }
       $("#resultados").innerHTML = "";
       const porCodigo = /^\d{8,14}$/.test(v.replace(/\D/g, "")) && v.replace(/\D/g, "").length === v.trim().length;
       if (porCodigo) {
@@ -571,7 +601,10 @@ async function buscar() {
       }
     }
   } catch (e) {
-    msg.textContent = "Error al buscar. Comprueba la conexión o rellena a mano.";
+    msg.innerHTML = e.message === "ocupado"
+      ? `La base de datos de discos está saturada ahora mismo. <button type="button" id="reintentar">Volver a buscar</button>`
+      : "Error al buscar. Comprueba la conexión o rellena a mano.";
+    const r = $("#reintentar"); if (r) r.onclick = buscar;
   }
 }
 $("#btn-buscar-codigo").onclick = buscar;
