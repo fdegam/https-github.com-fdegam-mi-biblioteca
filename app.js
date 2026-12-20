@@ -87,11 +87,39 @@ async function persistir(mensaje) {
     avisar("Guardado solo en esta pantalla. Añade un token en ⚙️ Ajustes para guardarlo en GitHub.");
     return;
   }
+  const col = estado.col;
   try {
-    await guardarEnGitHub(estado.col, mensaje);
-    avisar("Guardado en GitHub ✓ (la web pública se actualiza en un minuto)");
+    await guardarEnGitHub(col, mensaje);
+    localStorage.removeItem("bib-pendiente-" + col);
+    avisar("Guardado ✓ (la web pública se actualiza en un minuto)");
   } catch (e) {
-    avisar("No se pudo guardar en GitHub: " + e.message);
+    // no se pierde nada: queda guardado en este aparato y se sube cuando funcione la clave
+    localStorage.setItem("bib-pendiente-" + col, JSON.stringify(estado.datos[col]));
+    avisar(explicarError(e.message), 12000);
+  }
+}
+
+function explicarError(m = "") {
+  if (/not accessible|403|Resource not accessible/i.test(m))
+    return "Tu clave de GitHub no tiene permiso para guardar. Crea una nueva con acceso a este repositorio y «Contents: Read and write», y pégala en ⚙️. Lo que has añadido está a salvo en este aparato y se subirá entonces.";
+  if (/Bad credentials|401/i.test(m))
+    return "La clave de GitHub no es válida o ha caducado. Crea una nueva y pégala en ⚙️. Lo añadido está a salvo en este aparato.";
+  if (/Not Found|404/i.test(m))
+    return "No encuentro el repositorio. Revisa en ⚙️ que «usuario/repositorio» esté bien. Lo añadido está a salvo en este aparato.";
+  return "No se pudo guardar (" + m + "). Lo añadido está a salvo en este aparato y se subirá en cuanto funcione.";
+}
+
+// Sube lo que quedó pendiente en este aparato
+async function subirPendientes() {
+  if (!cfg.token || !cfg.repo) return;
+  for (const col of Object.keys(COLECCIONES)) {
+    const p = localStorage.getItem("bib-pendiente-" + col);
+    if (!p) continue;
+    try {
+      await guardarEnGitHub(col, "Subir cambios pendientes");
+      localStorage.removeItem("bib-pendiente-" + col);
+      avisar("Cambios pendientes subidos ✓");
+    } catch {}
   }
 }
 
@@ -304,7 +332,7 @@ async function buscarPortadaDisco(d) {
 
 function portadaHTML(x) {
   if (!x.portada) return portadaGenerada(x);
-  return `<img class="portada" loading="lazy" src="${esc(x.portada)}" alt="" data-t="${esc(x.titulo)}" data-a="${esc(x.autor || x.artista || "")}" onerror="portadaFallo(this)">`;
+  return `<img class="portada" loading="lazy" src="${esc(x.portada)}" alt="" data-t="${esc(x.titulo)}" data-a="${esc(x.autor || x.artista || "")}" onerror="portadaFallo(this)" onload="if(this.naturalWidth<40)portadaFallo(this)">`;
 }
 window.portadaFallo = (img) => { img.outerHTML = portadaGenerada({ titulo: img.dataset.t, autor: img.dataset.a }); };
 
@@ -675,6 +703,7 @@ $("#form-ajustes").onsubmit = (e) => {
   localStorage.setItem("bib-token", $("#cfg-token").value.trim());
   modoEdicion();
   avisar("Ajustes guardados");
+  subirPendientes();
 };
 $("#btn-descargar").onclick = () => {
   const a = document.createElement("a");
@@ -685,12 +714,12 @@ $("#btn-descargar").onclick = () => {
 
 // ---------- Varios ----------
 let tAviso;
-function avisar(t) {
+function avisar(t, ms = 4500) {
   const el = $("#aviso");
   el.textContent = t;
   el.hidden = false;
   clearTimeout(tAviso);
-  tAviso = setTimeout(() => (el.hidden = true), 4500);
+  tAviso = setTimeout(() => (el.hidden = true), ms);
 }
 
 document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => {
@@ -854,6 +883,11 @@ modoEdicion();
 
 (async () => {
   await Promise.all(Object.keys(COLECCIONES).map(cargar));
+  for (const col of Object.keys(COLECCIONES)) {
+    const p = localStorage.getItem("bib-pendiente-" + col);
+    if (p) try { estado.datos[col] = JSON.parse(p); } catch {}
+  }
+  subirPendientes();
   prepararFiltros();
   pintar();
 })();
