@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi biblioteca</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Mi biblioteca</h1>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-col="libros" role="tab">📚 Libros <span id="n-libros"></span></button>
+      <button class="tab" data-col="discos" role="tab">💿 Discos <span id="n-discos"></span></button>
+    </nav>
+    <button id="btn-ajustes" class="icon" title="Ajustes">⚙️</button>
+  </header>
+
+  <section class="toolbar">
+    <input id="buscar" type="search" placeholder="Buscar por título, autor, artista…">
+    <select id="filtro-genero"><option value="">Todos los géneros</option></select>
+    <select id="filtro-extra"></select>
+    <select id="orden">
+      <option value="anadido">Últimos añadidos</option>
+      <option value="titulo">Título</option>
+      <option value="autor">Autor / artista</option>
+      <option value="anio">Año</option>
+    </select>
+    <button id="btn-anadir" class="primary">+ Añadir</button>
+  </section>
+
+  <main id="lista" class="grid"></main>
+  <p id="vacio" class="vacio" hidden>No hay nada que coincida.</p>
+
+  <!-- Ficha / formulario -->
+  <dialog id="dlg-ficha">
+    <form id="form-ficha" method="dialog">
+      <h2 id="ficha-titulo">Añadir</h2>
+
+      <div class="buscador">
+        <label id="lbl-codigo">ISBN o código de barras</label>
+        <div class="fila">
+          <input id="codigo" inputmode="numeric" autocomplete="off">
+          <button type="button" id="btn-escanear" title="Escanear con la cámara">📷</button>
+          <button type="button" id="btn-buscar-codigo">Buscar</button>
+        </div>
+        <video id="camara" playsinline hidden></video>
+        <p id="estado-busqueda" class="ayuda"></p>
+        <div id="resultados" class="resultados"></div>
+      </div>
+
+      <div id="campos" class="campos"></div>
+
+      <div class="acciones">
+        <button type="button" id="btn-borrar" class="peligro" hidden>Borrar</button>
+        <span class="sep"></span>
+        <button type="button" id="btn-cancelar">Cancelar</button>
+        <button type="submit" id="btn-guardar" class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ajustes -->
+  <dialog id="dlg-ajustes">
+    <form method="dialog" id="form-ajustes">
+      <h2>Ajustes</h2>
+      <p class="ayuda">Para guardar cambios directamente en GitHub, pega aquí un
+        <b>token de acceso</b> con permiso de escritura en este repositorio. Se guarda
+        solo en este navegador. Sin token, la web funciona igual en modo lectura y puedes
+        descargar los datos.</p>
+      <label>Usuario / repositorio <input id="cfg-repo" placeholder="usuario/repositorio"></label>
+      <label>Token de GitHub <input id="cfg-token" type="password" autocomplete="off"></label>
+      <div class="acciones">
+        <button type="button" id="btn-descargar">Descargar datos</button>
+        <span class="sep"></span>
+        <button value="cancel">Cerrar</button>
+        <button id="btn-guardar-cfg" class="primary" value="ok">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="aviso" class="aviso" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+:root {
+  --papel: #f6f1e7;
+  --tinta: #2b2620;
+  --suave: #7a6f60;
+  --linea: #ded5c4;
+  --acento: #8c3b2a;
+  --tarjeta: #fffdf8;
+  font-family: Georgia, "Iowan Old Style", serif;
+  color: var(--tinta);
+  background: var(--papel);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input, select, textarea { font: inherit; font-family: system-ui, sans-serif; font-size: .95rem; }
+
+.top { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--linea); flex-wrap: wrap; }
+.top h1 { margin: 0; font-size: 1.5rem; font-weight: normal; letter-spacing: .02em; }
+.tabs { display: flex; gap: .25rem; flex: 1; }
+.tab { background: none; border: 0; padding: .5rem .9rem; border-radius: 999px; cursor: pointer; color: var(--suave); }
+.tab.active { background: var(--tinta); color: var(--papel); }
+.tab span { opacity: .7; font-size: .85em; }
+.icon { background: none; border: 0; font-size: 1.3rem; cursor: pointer; }
+
+.toolbar { display: flex; gap: .5rem; padding: 1rem 1.25rem; flex-wrap: wrap; }
+.toolbar input[type=search] { flex: 1 1 220px; }
+input, select, textarea { padding: .5rem .6rem; border: 1px solid var(--linea); border-radius: 8px; background: #fff; color: var(--tinta); }
+button { padding: .5rem .9rem; border: 1px solid var(--linea); border-radius: 8px; background: #fff; cursor: pointer; }
+button.primary { background: var(--acento); border-color: var(--acento); color: #fff; }
+button.peligro { color: #a3241a; border-color: #e3b5ae; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1.25rem; padding: 0 1.25rem 3rem; }
+.item { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.portada { aspect-ratio: 2/3; width: 100%; border-radius: 4px; background: var(--linea); object-fit: cover; box-shadow: 0 2px 6px rgba(0,0,0,.15); display: flex; align-items: center; justify-content: center; text-align: center; padding: .5rem; color: var(--suave); font-size: .9rem; overflow: hidden; }
+.discos .portada { aspect-ratio: 1; }
+.item h3 { font-size: .95rem; margin: .5rem 0 .1rem; font-weight: normal; line-height: 1.25; }
+.item p { margin: 0; font-size: .82rem; color: var(--suave); font-family: system-ui, sans-serif; }
+.etiqueta { display: inline-block; font-size: .7rem; padding: .05rem .4rem; border-radius: 4px; background: var(--linea); margin-top: .25rem; }
+.vacio { text-align: center; color: var(--suave); }
+
+dialog { border: 0; border-radius: 14px; padding: 1.5rem; width: min(560px, 95vw); background: var(--tarjeta); color: var(--tinta); }
+dialog::backdrop { background: rgba(40,30,20,.45); }
+dialog h2 { margin-top: 0; font-weight: normal; }
+dialog label { display: block; font-family: system-ui, sans-serif; font-size: .8rem; color: var(--suave); margin-bottom: .6rem; }
+dialog label input, dialog label select, dialog label textarea { display: block; width: 100%; margin-top: .2rem; }
+.campos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .75rem; }
+.campos .ancho { grid-column: 1 / -1; }
+.buscador { background: var(--papel); padding: .75rem; border-radius: 10px; margin-bottom: 1rem; }
+.fila { display: flex; gap: .4rem; }
+.fila input { flex: 1; }
+#camara { width: 100%; border-radius: 8px; margin-top: .5rem; }
+.ayuda { font-family: system-ui, sans-serif; font-size: .82rem; color: var(--suave); margin: .4rem 0 0; }
+.resultados { display: flex; flex-direction: column; gap: .3rem; margin-top: .4rem; }
+.resultados button { display: flex; gap: .6rem; align-items: center; text-align: left; }
+.resultados img { width: 36px; height: 36px; object-fit: cover; border-radius: 3px; }
+.acciones { display: flex; gap: .5rem; margin-top: 1rem; }
+.sep { flex: 1; }
+
+.aviso { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: var(--tinta); color: var(--papel); padding: .6rem 1rem; border-radius: 8px; font-family: system-ui, sans-serif; font-size: .9rem; }
+
+@media (max-width: 520px) {
+  .grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 1rem; }
+  .campos { grid-template-columns: 1fr; }
+}

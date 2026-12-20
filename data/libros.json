@@ -1,0 +1,17 @@
+[
+  {
+    "id": "l-ejemplo",
+    "isbn": "9788420412146",
+    "titulo": "Cien años de soledad",
+    "autor": "Gabriel García Márquez",
+    "editorial": "Alfaguara",
+    "anio": "2007",
+    "paginas": 471,
+    "portada": "https://covers.openlibrary.org/b/isbn/9788420412146-M.jpg",
+    "genero": "Novela",
+    "estado": "Leído",
+    "ubicacion": "Salón",
+    "notas": "Libro de ejemplo: puedes borrarlo.",
+    "anadido": "2026-12-20"
+  }
+]
