@@ -890,4 +890,27 @@ modoEdicion();
   subirPendientes();
   prepararFiltros();
   pintar();
+  completarPortadas();
 })();
+
+// Busca portada para los que no tienen (o cuya imagen no carga) y la guarda
+async function completarPortadas() {
+  if (!cfg.token) return; // solo quien puede editar
+  for (const col of Object.keys(COLECCIONES)) {
+    let cambios = 0;
+    for (const x of estado.datos[col]) {
+      if (x.portada && (x.portada.startsWith("portadas/") || await existeImagen(x.portada))) continue;
+      const url = col === "libros"
+        ? await buscarPortadaLibro({ ...x, portada: "" })
+        : await buscarPortadaDisco({ ...x, portada: "" });
+      if (url) { x.portada = url; cambios++; }
+    }
+    if (cambios) {
+      pintar();
+      const antes = estado.col;
+      estado.col = col;
+      await persistir(`Portadas encontradas (${cambios})`);
+      estado.col = antes;
+    }
+  }
+}
