@@ -13,5 +13,20 @@
     "ubicacion": "Salón",
     "notas": "Libro de ejemplo: puedes borrarlo.",
     "anadido": "2026-12-20"
+  },
+  {
+    "titulo": "Arquitectura Moderna de la a a la Z",
+    "autor": "TASCHEN",
+    "editorial": "TASCHEN",
+    "anio": "2016",
+    "isbn": "9783836556293",
+    "paginas": "",
+    "genero": "",
+    "estado": "Pendiente",
+    "ubicacion": "",
+    "portada": "https://images-na.ssl-images-amazon.com/images/P/3836556294.01.L.jpg",
+    "notas": "",
+    "id": "l-mxwbxg4j",
+    "anadido": "2026-12-20"
   }
 ]
