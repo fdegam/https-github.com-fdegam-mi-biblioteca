@@ -269,3 +269,22 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
   .filtros { flex: none; overflow: visible; }
 }
 .filtros { padding-right: 6px; }
+
+/* Sin recuadros: solo la portada y el texto */
+.grid .item { border: 0; background: none; padding: 0; border-radius: 0; gap: 8px; }
+.grid .marco { order: -1; padding: 0 0 6px; align-items: flex-end; aspect-ratio: 3/4; }
+.grid.discos .marco { aspect-ratio: 1; align-items: center; }
+.grid .portada { width: 100%; max-width: 170px; }
+.grid.discos .portada { width: 100%; max-width: 200px; }
+.grid .cab, .grid .pie { padding: 0 2px; }
+.grid .pie { margin-top: -4px; }
+.grid { row-gap: 28px; }
+@media (hover: hover) and (pointer: fine) {
+  .grid .item:hover { transform: none; box-shadow: none; }
+  .grid .portada { transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+  .grid .item:hover .portada { transform: translateY(-4px); box-shadow: 0 24px 32px -14px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.1); }
+}
+.grid .marco { aspect-ratio: auto; padding: 0 0 6px; }
+.grid .portada, .grid.discos .portada { width: 100%; max-width: none; }
+@media (min-width: 700px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; row-gap: 36px; } }
+@media (min-width: 1024px) { .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); column-gap: 32px; row-gap: 40px; } }
