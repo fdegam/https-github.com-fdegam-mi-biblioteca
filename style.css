@@ -97,3 +97,6 @@ dialog label input, dialog label select, dialog label textarea { display: block;
 }
 
 .boton-foto { display: inline-flex; align-items: center; padding: .55rem .9rem; border: 1px solid var(--linea); border-radius: 999px; background: #fff; cursor: pointer; color: var(--tinta); font-size: .92rem; margin: 0; white-space: nowrap; }
+#foto { display: none !important; }
+.fila { align-items: center; }
+dialog label.boton-foto { display: inline-flex; color: var(--tinta); font-size: .92rem; margin: 0; }
