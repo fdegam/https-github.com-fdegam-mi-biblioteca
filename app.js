@@ -252,9 +252,34 @@ async function buscarLibro(isbn) {
   return { isbn };
 }
 
+async function buscarITunes(limpio) {
+  const esCodigo = /^\d{8,14}$/.test(limpio);
+  const url = esCodigo
+    ? `https://itunes.apple.com/lookup?upc=${limpio}&entity=album&country=es`
+    : `https://itunes.apple.com/search?term=${encodeURIComponent(limpio)}&entity=album&limit=8&country=es`;
+  const r = await (await fetch(url)).json();
+  return (r.results || []).filter((x) => x.collectionName).map((x) => ({
+    titulo: x.collectionName,
+    artista: x.artistName,
+    anio: (x.releaseDate || "").slice(0, 4),
+    sello: (x.copyright || "").replace(/^[℗©]\s*\d{4}\s*/, ""),
+    codigo: esCodigo ? limpio : "",
+    genero: x.primaryGenreName || "",
+    portada: (x.artworkUrl100 || "").replace("100x100bb", "600x600bb"),
+  }));
+}
+
 async function buscarDiscos(consulta) {
   const limpio = consulta.trim();
-  const q = /^\d{8,14}$/.test(limpio) ? `barcode:${limpio}` : limpio;
+  const mb = await buscarMusicBrainz(limpio).catch(() => []);
+  if (mb.length) return mb;
+  return buscarITunes(limpio).catch(() => []);
+}
+
+async function buscarMusicBrainz(limpio) {
+  const q = /^\d{8,14}$/.test(limpio)
+    ? `barcode:${limpio}` + (limpio.length === 13 && limpio[0] === "0" ? ` OR barcode:${limpio.slice(1)}` : "")
+    : limpio;
   const r = await (await fetch(`https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(q)}&fmt=json&limit=8`)).json();
   return (r.releases || []).map((x) => ({
     titulo: x.title,
@@ -307,29 +332,56 @@ async function buscar() {
 $("#btn-buscar-codigo").onclick = buscar;
 $("#codigo").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); buscar(); } });
 
-// ---------- Escáner con la cámara (Chrome / Android, Safari reciente) ----------
+// ---------- Escáner de códigos de barras ----------
+// Usa el escáner del navegador si sabe leer códigos de libros/discos (EAN/UPC);
+// si no (iPhone, iPad, Firefox…), carga un lector compatible.
+const FORMATOS = ["ean_13", "ean_8", "upc_a", "upc_e"];
+let detector = null;
+async function obtenerDetector() {
+  if (detector) return detector;
+  try {
+    const nativos = await window.BarcodeDetector?.getSupportedFormats();
+    if (nativos && FORMATOS.every((f) => nativos.includes(f))) {
+      return (detector = new window.BarcodeDetector({ formats: FORMATOS }));
+    }
+  } catch {}
+  $("#estado-busqueda").textContent = "Preparando el escáner…";
+  const mod = await import("https://fastly.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.js");
+  return (detector = new mod.BarcodeDetector({ formats: FORMATOS }));
+}
+
+function codigoLeido(valor) {
+  detenerCamara();
+  $("#codigo").value = valor;
+  $("#estado-busqueda").textContent = "Código leído: " + valor;
+  if (navigator.vibrate) navigator.vibrate(80);
+  buscar();
+}
+
 let flujo = null;
 async function escanear() {
-  let Detector = window.BarcodeDetector;
-  if (!Detector) {
-    // iPhone y otros navegadores sin escáner propio: cargamos uno compatible
-    avisar("Preparando el escáner…");
-    Detector = (await import("https://fastly.jsdelivr.net/npm/barcode-detector@2/+esm")).BarcodeDetector;
-  }
-  const det = new Detector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
+  if (flujo) { detenerCamara(); return; }
+  const msg = $("#estado-busqueda");
+  const det = await obtenerDetector();
   const video = $("#camara");
-  flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+  flujo = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+    audio: false,
+  });
   video.srcObject = flujo;
+  video.muted = true;
+  video.setAttribute("playsinline", "");
   video.hidden = false;
   await video.play();
+  $("#btn-escanear").textContent = "✕";
+  msg.textContent = "Apunta al código de barras, que se vea entero y nítido. Si no lo lee, usa «Hacer foto».";
   const bucle = async () => {
     if (!flujo) return;
-    const codigos = await det.detect(video).catch(() => []);
-    if (codigos.length) {
-      $("#codigo").value = codigos[0].rawValue;
-      detenerCamara();
-      buscar();
-    } else requestAnimationFrame(bucle);
+    if (video.readyState >= 2) {
+      const codigos = await det.detect(video).catch(() => []);
+      if (codigos.length && flujo) return codigoLeido(codigos[0].rawValue);
+    }
+    setTimeout(bucle, 200);
   };
   bucle();
 }
@@ -337,8 +389,30 @@ function detenerCamara() {
   flujo?.getTracks().forEach((t) => t.stop());
   flujo = null;
   $("#camara").hidden = true;
+  $("#btn-escanear").textContent = "📷";
 }
-$("#btn-escanear").onclick = () => escanear().catch(() => avisar("No se pudo abrir la cámara."));
+$("#btn-escanear").onclick = () => escanear().catch((e) => {
+  detenerCamara();
+  $("#estado-busqueda").textContent = "No se pudo abrir la cámara (" + (e.message || e) + "). Prueba con «Hacer foto».";
+});
+
+// Plan B: hacer una foto con la cámara del sistema y leer el código de la foto
+$("#foto").onchange = async (e) => {
+  const archivo = e.target.files[0];
+  e.target.value = "";
+  if (!archivo) return;
+  const msg = $("#estado-busqueda");
+  msg.textContent = "Leyendo la foto…";
+  try {
+    const det = await obtenerDetector();
+    const img = await createImageBitmap(archivo);
+    const codigos = await det.detect(img);
+    if (codigos.length) codigoLeido(codigos[0].rawValue);
+    else msg.textContent = "No encuentro el código en la foto. Hazla más cerca y recta, o escribe el número.";
+  } catch (err) {
+    msg.textContent = "No se pudo leer la foto. Escribe el número que hay bajo el código.";
+  }
+};
 
 // ---------- Ajustes ----------
 $("#btn-ajustes").onclick = () => {

@@ -1,8 +1,9 @@
 :root {
-  --fondo: #f2f2f0;
+  --fondo: #ffffff;
+  --gris: #f4f4f2;
   --tinta: #111;
   --suave: #8a8a8a;
-  --linea: #e4e4e1;
+  --linea: #ececea;
   --tarjeta: #fff;
   --acento: #111;
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -25,20 +26,20 @@ button, input, select, textarea { font: inherit; font-size: .92rem; }
 
 /* Barra */
 .toolbar { display: flex; gap: .5rem; padding: 1rem 1.5rem; flex-wrap: wrap; align-items: center; }
-.toolbar input[type=search] { flex: 1 1 240px; border-radius: 999px; background: #e7e7e4; border: 0; padding: .65rem 1.1rem; }
+.toolbar input[type=search] { flex: 1 1 240px; border-radius: 999px; background: var(--gris); border: 0; padding: .65rem 1.1rem; }
 input, select, textarea { padding: .55rem .7rem; border: 1px solid var(--linea); border-radius: 10px; background: #fff; color: var(--tinta); }
 select { border-radius: 999px; }
 button { padding: .55rem 1rem; border: 1px solid var(--linea); border-radius: 999px; background: #fff; cursor: pointer; }
 button.primary { background: var(--acento); border-color: var(--acento); color: #fff; }
 button.peligro { color: #b3261e; border-color: #f0c4c0; }
-.vistas { display: flex; background: #e7e7e4; border-radius: 999px; padding: 3px; }
+.vistas { display: flex; background: var(--gris); border-radius: 999px; padding: 3px; }
 .vista { border: 0; background: none; padding: .35rem .75rem; letter-spacing: -.15em; color: var(--suave); }
 .vista.active { background: #fff; color: var(--tinta); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
 
 /* Cuadrícula de tarjetas */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; padding: 0 1.5rem 3rem; }
-.grid .item { background: var(--tarjeta); border: 0; border-radius: 22px; padding: 1rem 1.1rem; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 1rem; transition: transform .2s, box-shadow .2s; }
-.grid .item:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,0,0,.06); }
+.grid .item { background: var(--tarjeta); border: 1px solid #efefed; border-radius: 22px; padding: 1rem 1.1rem; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 1rem; transition: transform .2s, box-shadow .2s; }
+.grid .item:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0,0,0,.07); }
 .cab, .pie { display: flex; justify-content: space-between; gap: .75rem; font-size: .85rem; }
 .cab span:first-child { color: #555; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cab span:last-child, .pie span { color: var(--suave); }
@@ -68,7 +69,7 @@ dialog label { display: block; font-size: .78rem; color: var(--suave); margin-bo
 dialog label input, dialog label select, dialog label textarea { display: block; width: 100%; margin-top: .2rem; }
 .campos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .75rem; }
 .campos .ancho { grid-column: 1 / -1; }
-.buscador { background: var(--fondo); padding: .8rem; border-radius: 14px; margin-bottom: 1rem; }
+.buscador { background: var(--gris); padding: .8rem; border-radius: 14px; margin-bottom: 1rem; }
 .fila { display: flex; gap: .4rem; }
 .fila input { flex: 1; }
 #camara { width: 100%; border-radius: 12px; margin-top: .5rem; }
@@ -91,3 +92,5 @@ dialog label input, dialog label select, dialog label textarea { display: block;
   .estante .item { flex-basis: 160px; }
   .estante .portada, .estante.discos .portada { width: 160px; }
 }
+
+.boton-foto { display: inline-flex; align-items: center; padding: .55rem .9rem; border: 1px solid var(--linea); border-radius: 999px; background: #fff; cursor: pointer; color: var(--tinta); font-size: .92rem; margin: 0; white-space: nowrap; }

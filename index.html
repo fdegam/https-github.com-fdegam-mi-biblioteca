@@ -46,9 +46,10 @@
         <div class="fila">
           <input id="codigo" inputmode="numeric" autocomplete="off">
           <button type="button" id="btn-escanear" title="Escanear con la cámara">📷</button>
+          <label class="boton-foto" title="Hacer una foto al código">Hacer foto<input id="foto" type="file" accept="image/*" capture="environment" hidden></label>
           <button type="button" id="btn-buscar-codigo">Buscar</button>
         </div>
-        <video id="camara" playsinline hidden></video>
+        <video id="camara" playsinline muted autoplay hidden></video>
         <p id="estado-busqueda" class="ayuda"></p>
         <div id="resultados" class="resultados"></div>
       </div>
