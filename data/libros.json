@@ -1,6 +1,6 @@
 [
   {
-    "titulo": "Arquitectura Moderna de la A a la Z",
+    "titulo": "Arquitectura Moderna de la a a la Z",
     "autor": "TASCHEN",
     "editorial": "TASCHEN",
     "anio": "2016",
@@ -45,7 +45,7 @@
     "anadido": "2026-12-21"
   },
   {
-    "titulo": "The Little Prince",
+    "titulo": "Antoine de Saint Exupery The Little Prince - Colour Illustrations  /a",
     "autor": "Antoine de Saint-Exupéry",
     "editorial": "imusti",
     "anio": "2016",
@@ -60,7 +60,7 @@
     "anadido": "2026-12-21"
   },
   {
-    "titulo": "Diseño Industrial de la A a la Z",
+    "titulo": "Diseño Industrial de la a a la Z",
     "autor": "Charlotte & Peter Fiell",
     "editorial": "TASCHEN",
     "anio": "2017",
@@ -90,9 +90,9 @@
     "anadido": "2026-12-21"
   },
   {
-    "titulo": "Antología de las poetas estadounidenses",
+    "titulo": "Antología de los poetas estadounidenses",
     "autor": "",
-    "editorial": "Alba",
+    "editorial": "",
     "anio": "",
     "isbn": "9788490657072",
     "paginas": "",
@@ -105,7 +105,7 @@
     "anadido": "2026-12-21"
   },
   {
-    "titulo": "Morí por la belleza",
+    "titulo": "Morí por belleza",
     "autor": "Emily Dickinson",
     "editorial": "Penguin Random House",
     "anio": "2017",
@@ -120,8 +120,8 @@
     "anadido": "2026-12-21"
   },
   {
-    "titulo": "Cumbres borrascosas",
-    "autor": "Emily Brontë",
+    "titulo": "Cubres borrascosas",
+    "autor": "",
     "editorial": "Planeta",
     "anio": "2018",
     "isbn": "9788408181804",
@@ -271,7 +271,7 @@
   },
   {
     "titulo": "Otra vuelta de tuerca",
-    "autor": "Henry James",
+    "autor": "H. Jame",
     "editorial": "Editorial Lectorum",
     "anio": "2000",
     "isbn": "9789685270137",
@@ -357,6 +357,21 @@
     "portada": "https://covers.openlibrary.org/b/isbn/9788467033366-L.jpg",
     "notas": "",
     "id": "l-mxxnt0g0",
+    "anadido": "2026-12-21"
+  },
+  {
+    "titulo": "Heartstopper 4. Más que palabras",
+    "autor": "Alice Oseman",
+    "editorial": "Crossbooks",
+    "anio": "2021",
+    "isbn": "9788408243229",
+    "paginas": "384",
+    "genero": "",
+    "estado": "Pendiente",
+    "ubicacion": "",
+    "portada": "https://covers.openlibrary.org/b/isbn/9788408243229-L.jpg",
+    "notas": "",
+    "id": "l-mxxntntp",
     "anadido": "2026-12-21"
   }
 ]
