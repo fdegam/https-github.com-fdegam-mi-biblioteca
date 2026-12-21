@@ -550,3 +550,46 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 @media (max-width: 380px) { .tamano input { width: 60px; } }
 
 #ficha-titulo:focus { outline: none; }
+
+/* ---- Botones arriba a la derecha ---- */
+.botones-top { grid-area: ajustes; display: flex; gap: 2px; align-items: center; }
+#btn-deseos .ico { transition: fill .25s var(--ease), transform .25s var(--ease); }
+#btn-deseos[aria-pressed="true"] .ico { fill: var(--tinta); }
+#btn-deseos:active .ico { transform: scale(.85); }
+/* En la lista de deseos la biblioteca se tiñe de un rosa muy suave, para saber dónde estás */
+body.modo-deseos { background: #fbf6f6; }
+body.modo-deseos .anillo .rotulo b, body.modo-deseos .anillo .rotulo span { text-shadow: none; }
+body.modo-deseos .busqueda, body.modo-deseos .btn-filtros:not(.con-filtros) { background: #f1e9e9; }
+
+/* ---- Espacios de la casa ---- */
+.espacios {
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  margin: 0 calc(-1 * var(--margen)); padding: 2px var(--margen);
+}
+.espacios::-webkit-scrollbar { display: none; }
+.espacio {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 99px;
+  border: 1px solid #e3e3e0; background: #fff; color: var(--tinta); font: inherit; font-size: .88rem; cursor: pointer;
+  transition: background .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease);
+}
+.espacio small { color: var(--suave); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.espacio.activo { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.espacio.activo small { color: rgba(255,255,255,.7); }
+.espacio:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+.espacios[hidden] { display: none; }
+@media (min-width: 700px) { .espacios { flex-basis: 100%; order: 5; } }
+/* títulos de cada espacio en la cuadrícula */
+.titulo-espacio {
+  grid-column: 1 / -1; margin: 18px 0 -4px; display: flex; align-items: baseline; gap: 8px;
+  font-size: 1.15rem; font-weight: 600; letter-spacing: -.01em;
+}
+.titulo-espacio:first-child { margin-top: 0; }
+.titulo-espacio small { font-size: .8rem; font-weight: 400; color: var(--suave); }
+#btn-ya-lo-tengo { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+@media (min-width: 700px) {
+  .toolbar { flex-wrap: wrap !important; }
+  .toolbar .fila-busqueda { order: 1; flex: 1 1 320px; }
+  .toolbar .anadir { order: 2; }
+  .toolbar .espacios { order: 3; flex: 1 0 100%; margin: 0; padding: 2px 0; }
+}
+body.modo-deseos .pie b { display: none; }

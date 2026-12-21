@@ -17,7 +17,7 @@ const COLECCIONES = {
       ["genero", "Género"],
       ["saga", "Saga o colección (si es parte de una)", "ancho"],
       ["estado", "Estado", "", ["Pendiente", "Leyendo", "Leído"]],
-      ["ubicacion", "Ubicación (estantería, habitación…)", "ancho"],
+      ["ubicacion", "Espacio de la casa (salón, mi habitación…)", "ancho"],
       ["portada", "Portada", "oculto"],
       ["notas", "Notas", "ancho", "textarea"],
     ],
@@ -36,7 +36,7 @@ const COLECCIONES = {
       ["formato", "Formato", "", ["Vinilo", "CD", "Casete", "Single", "Otro"]],
       ["genero", "Género"],
       ["codigo", "Código de barras"],
-      ["ubicacion", "Ubicación"],
+      ["ubicacion", "Espacio de la casa"],
       ["portada", "Portada", "oculto"],
       ["notas", "Notas", "ancho", "textarea"],
     ],
@@ -182,7 +182,7 @@ function pintar() {
   const orden = $("#orden").value;
 
   const f = estado.filtros;
-  let items = estado.datos[estado.col].filter((x) =>
+  let items = enModo(estado.col).filter((x) => (!estado.espacio || espacioDe(x) === estado.espacio) &&
     (!q || texto(x).includes(q)) && (!gen || x.genero === gen) && (!ext || x[def.extra.campo] === ext) &&
     (!f.saga || sagaDe(x) === f.saga) && (!f.autor || autoresDe(x).includes(f.autor)) && (!f.epoca || epocaDe(x) === f.epoca));
   actualizarCuentaFiltros();
@@ -191,12 +191,25 @@ function pintar() {
   items.sort((a, b) => String(clave(a) || "").localeCompare(String(clave(b) || ""), "es", { numeric: true }));
   if (orden === "anadido") items.reverse();
 
+  pintarEspacios();
+  // en la cuadrícula, sin un espacio elegido, se agrupan por espacio de la casa
+  const agrupar = estado.vista === "grid" && !estado.espacio && espaciosUsados().length > 1;
+  if (agrupar) {
+    const ordenEsp = espaciosUsados().map(([e]) => e);
+    items.sort((a, b) => ordenEsp.indexOf(espacioDe(a)) - ordenEsp.indexOf(espacioDe(b)));
+  }
   const lista = $("#lista");
   lista.className = (estado.vista === "estante" ? "estante " : estado.vista === "anillo" ? "anillo " : "grid ") + estado.col;
   lista.innerHTML = "";
   if (estado.vista === "anillo") { pintarAnillo(items, def); $("#vacio").hidden = items.length > 0;
-    for (const c of Object.keys(COLECCIONES)) $("#n-" + c).textContent = estado.datos[c].length; ajustarTamano(); pintarBotonVista(); return; }
+    for (const c of Object.keys(COLECCIONES)) $("#n-" + c).textContent = enModo(c).length; ajustarTamano(); pintarBotonVista(); return; }
+  let grupoActual = null;
   for (const x of items) {
+    if (agrupar && espacioDe(x) !== grupoActual) {
+      grupoActual = espacioDe(x);
+      const n = items.filter((y) => espacioDe(y) === grupoActual).length;
+      lista.insertAdjacentHTML("beforeend", `<h2 class="titulo-espacio">${esc(grupoActual)}<small>${n}</small></h2>`);
+    }
     const b = document.createElement("button");
     b.className = "item";
     const img = portadaHTML(x);
@@ -214,7 +227,52 @@ function pintar() {
   ajustarTamano();
   pintarBotonVista();
   $("#vacio").hidden = items.length > 0;
-  for (const c of Object.keys(COLECCIONES)) $("#n-" + c).textContent = estado.datos[c].length;
+  for (const c of Object.keys(COLECCIONES)) $("#n-" + c).textContent = enModo(c).length;
+}
+
+// ---------- Lista de deseos: lo que quiero comprar, separado de lo que ya tengo ----------
+estado.deseos = false;
+const enModo = (col) => estado.datos[col].filter((x) => !!x.deseo === estado.deseos);
+$("#btn-deseos").onclick = () => {
+  estado.deseos = !estado.deseos;
+  estado.espacio = "";
+  document.body.classList.toggle("modo-deseos", estado.deseos);
+  $("#btn-deseos").setAttribute("aria-pressed", estado.deseos);
+  $("h1").textContent = estado.deseos ? "Lista de deseos" : "Mi biblioteca";
+  prepararFiltros();
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(pintar);
+  else pintar();
+};
+
+// ---------- Espacios de la casa: salón, mi habitación… ----------
+estado.espacio = "";
+const SIN_ESPACIO = "Sin espacio asignado";
+const espacioDe = (x) => (x.ubicacion || "").trim() || SIN_ESPACIO;
+function espaciosUsados() {
+  const c = new Map();
+  for (const x of enModo(estado.col)) c.set(espacioDe(x), (c.get(espacioDe(x)) || 0) + 1);
+  // los que tienen nombre primero (más llenos antes); «sin espacio» al final
+  return [...c].sort((a, b) => (a[0] === SIN_ESPACIO) - (b[0] === SIN_ESPACIO) || b[1] - a[1] || a[0].localeCompare(b[0], "es"));
+}
+function pintarEspacios() {
+  const usados = espaciosUsados();
+  const caja = $("#espacios");
+  const conNombre = usados.filter(([e]) => e !== SIN_ESPACIO);
+  caja.hidden = estado.deseos || !conNombre.length;
+  if (caja.hidden) return;
+  const total = usados.reduce((t, [, n]) => t + n, 0);
+  caja.innerHTML = [["", "Toda la casa", total], ...usados.map(([e, n]) => [e, e, n])].map(([v, t, n]) =>
+    `<button type="button" class="espacio${estado.espacio === v ? " activo" : ""}" data-espacio="${esc(v)}" aria-pressed="${estado.espacio === v}">${esc(t)}<small>${n}</small></button>`).join("");
+}
+$("#espacios").addEventListener("click", (e) => {
+  const b = e.target.closest(".espacio"); if (!b) return;
+  estado.espacio = b.dataset.espacio;
+  pintar();
+});
+function rellenarListaEspacios() {
+  const tienen = [...new Set(Object.values(estado.datos).flat().map((x) => (x.ubicacion || "").trim()).filter(Boolean))];
+  const ideas = ["Salón", "Mi habitación", "Despacho", "Pasillo", "Cuarto de invitados", "Trastero"];
+  $("#lista-espacios").innerHTML = [...new Set([...tienen, ...ideas])].map((e) => `<option value="${esc(e)}">`).join("");
 }
 
 // ---------- Filtro inteligente: sagas, autores y épocas salen solos de tu colección ----------
@@ -263,7 +321,7 @@ function contar(lista, fn, minimo = 1) {
   return [...c].filter(([, n]) => n >= minimo);
 }
 function pintarGruposFiltro() {
-  const datos = estado.datos[estado.col], esLibro = estado.col === "libros";
+  const datos = enModo(estado.col), esLibro = estado.col === "libros";
   const sagas = contar(datos, sagaDe, 2).sort((a, b) => a[0].localeCompare(b[0], "es"));
   const autores = contar(datos, autoresDe).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
   const epocas = contar(datos, epocaDe).sort((a, b) => b[0].localeCompare(a[0], "es", { numeric: true }));
@@ -335,6 +393,12 @@ function abrirFicha(item) {
     return `<label class="${cls}">${etq}${control}</label>`;
   }).join("");
   $("#campos").querySelectorAll("input,select,textarea").forEach((el) => (el.disabled = !editor));
+  rellenarListaEspacios();
+  const esp = $('#campos [name="ubicacion"]');
+  if (esp) { esp.setAttribute("list", "lista-espacios"); esp.autocomplete = "off"; }
+  const esDeseo = item ? !!item.deseo : estado.deseos;
+  if (esDeseo) $("#ficha-titulo").textContent = item ? (editor ? "Editar deseo" : item.titulo) : "Añadir a la lista de deseos";
+  $("#btn-ya-lo-tengo").hidden = !(item && item.deseo && editor);
   estado.portadaNueva = null;
   $("#dlg-ficha").classList.toggle("discos-ficha", estado.col === "discos");
   $("#btn-portada").hidden = !editor;
@@ -657,12 +721,27 @@ $("#form-ficha").onsubmit = async (e) => {
   } else {
     item.id = id;
     item.anadido = new Date().toISOString().slice(0, 10);
+    if (estado.deseos) item.deseo = true;
     lista.push(item);
   }
   $("#dlg-ficha").close();
   prepararFiltros();
   pintar();
   await persistir(`${estado.editando ? "Editar" : "Añadir"} ${COLECCIONES[col].nombre}: ${item.titulo}`, col);
+};
+
+// De la lista de deseos a la biblioteca: ya lo has comprado
+$("#btn-ya-lo-tengo").onclick = async () => {
+  const x = estado.editando, col = estado.colFicha || estado.col;
+  if (!x) return;
+  delete x.deseo;
+  x.anadido = new Date().toISOString().slice(0, 10);
+  const espacio = $('#campos [name="ubicacion"]')?.value.trim();
+  if (espacio) x.ubicacion = espacio;
+  $("#dlg-ficha").close();
+  pintar();
+  avisar(`«${x.titulo}» ya está en tu biblioteca`);
+  await persistir(`Comprado: ${x.titulo}`, col);
 };
 
 $("#btn-borrar").onclick = async () => {
@@ -1197,6 +1276,7 @@ function avisar(t, ms = 4500) {
 document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => {
   document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
   estado.col = t.dataset.col;
+  estado.espacio = "";
   $("#buscar").value = "";
   prepararVistas();
   prepararFiltros();
