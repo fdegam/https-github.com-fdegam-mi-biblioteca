@@ -1317,7 +1317,14 @@ $("#btn-vista").onclick = () => {
   const especial = estado.col === "discos" ? "anillo" : "estante";
   estado.vista = estado.vista === especial ? "grid" : especial;
   localStorage.setItem("bib-vista-" + estado.col, estado.vista);
-  pintar();
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // cambio suave: la vista vieja se funde en la nueva (si el navegador lo permite)
+  if (document.startViewTransition && !quieto) document.startViewTransition(pintar);
+  else pintar();
+  if (!quieto) {
+    const b = $("#btn-vista");
+    b.classList.remove("girando"); void b.offsetWidth; b.classList.add("girando");
+  }
 };
 function prepararVistas() {
   const especial = estado.col === "discos" ? "anillo" : "estante";

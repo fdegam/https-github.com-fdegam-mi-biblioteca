@@ -471,3 +471,18 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
   .anillo .rotulo b { font-size: 1.9rem; }
 }
 @media (min-width: 700px) { .anillo .rotulo { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+
+/* Animación al cambiar de vista: el icono gira un poco y el texto entra; la vista se funde */
+.btn-vista.girando .ico { animation: vista-ico .45s var(--ease); }
+.btn-vista.girando span { animation: vista-txt .35s var(--ease); }
+@keyframes vista-ico { from { transform: rotate(-90deg) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes vista-txt { from { transform: translateY(5px); opacity: 0; } to { transform: none; opacity: 1; } }
+#lista { view-transition-name: lista; }
+.tamano { view-transition-name: barra; }
+::view-transition-old(lista) { animation: vista-sale .22s ease-in both; }
+::view-transition-new(lista) { animation: vista-entra .38s var(--ease) both; }
+::view-transition-group(barra) { animation-duration: .3s; animation-timing-function: var(--ease); }
+@keyframes vista-sale { to { opacity: 0; transform: scale(.98); } }
+@keyframes vista-entra { from { opacity: 0; transform: scale(1.02); } }
+@media (prefers-reduced-motion: reduce) { .btn-vista.girando .ico, .btn-vista.girando span { animation: none; } }
+.estante .leyenda span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
