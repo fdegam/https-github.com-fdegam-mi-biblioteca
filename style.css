@@ -548,3 +548,5 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
   .tamano input { width: 76px; }
 }
 @media (max-width: 380px) { .tamano input { width: 60px; } }
+
+#ficha-titulo:focus { outline: none; }

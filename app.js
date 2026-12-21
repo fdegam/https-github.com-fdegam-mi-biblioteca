@@ -341,6 +341,9 @@ function abrirFicha(item) {
   $("#nota-portada").hidden = !editor;
   pintarPortada();
   $("#dlg-ficha").showModal();
+  // que no salte el teclado: el foco va al título, no a la casilla de escribir
+  if (document.activeElement?.matches("input, textarea")) document.activeElement.blur();
+  $("#ficha-titulo").focus({ preventScroll: true });
   mostrarInfoExtra(item);
 }
 
