@@ -268,5 +268,20 @@
     "notas": "",
     "id": "l-mxxnevi9",
     "anadido": "2026-12-21"
+  },
+  {
+    "titulo": "Otra vuelta de tuerca",
+    "autor": "H. Jame",
+    "editorial": "Editorial Lectorum",
+    "anio": "2000",
+    "isbn": "9789685270137",
+    "paginas": "182",
+    "genero": "",
+    "estado": "Pendiente",
+    "ubicacion": "",
+    "portada": "https://covers.openlibrary.org/b/id/2295474-M.jpg",
+    "notas": "",
+    "id": "l-mxxnfypq",
+    "anadido": "2026-12-21"
   }
 ]
