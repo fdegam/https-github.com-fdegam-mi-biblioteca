@@ -856,11 +856,37 @@ async function obtenerDetector() {
   return (detector = new mod.BarcodeDetector({ formats: FORMATOS }));
 }
 
+// Pitido de escáner de supermercado (generado, sin archivos de sonido)
+let audio = null;
+function prepararPitido() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    // un sonido mudo y cortísimo deja el audio listo en iOS
+    const o = audio.createOscillator(), g = audio.createGain();
+    g.gain.value = 0; o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.01);
+  } catch {}
+}
+function pitido() {
+  try {
+    prepararPitido();
+    const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+    o.type = "square"; o.frequency.value = 2200;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.12, t + 0.005);
+    g.gain.setValueAtTime(0.12, t + 0.11);
+    g.gain.linearRampToValueAtTime(0, t + 0.13);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + 0.14);
+  } catch {}
+}
+
 function codigoLeido(valor) {
   detenerCamara();
   $("#codigo").value = valor;
   $("#estado-busqueda").textContent = "Código leído: " + valor;
   if (navigator.vibrate) navigator.vibrate(80);
+  pitido();
   buscar();
 }
 
@@ -935,7 +961,8 @@ function detenerCamara() {
   $("#visor").hidden = true;
   $("#btn-escanear").classList.remove("activo"); $("#btn-escanear span").textContent = "Escanear";
 }
-$("#btn-escanear").onclick = () => escanear().catch((e) => {
+$("#dlg-ficha").addEventListener("close", detenerCamara);
+$("#btn-escanear").onclick = () => (prepararPitido(), escanear()).catch((e) => {
   detenerCamara();
   $("#estado-busqueda").textContent = "No se pudo abrir la cámara (" + (e.message || e) + "). Prueba con «Hacer foto».";
 });
@@ -999,7 +1026,15 @@ document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => {
   pintar();
 }));
 ["#buscar", "#filtro-genero", "#filtro-extra", "#orden"].forEach((s) => $(s).addEventListener("input", pintar));
-$("#btn-anadir").onclick = () => abrirFicha(null);
+$("#btn-anadir").onclick = () => {
+  prepararPitido(); // el sonido hay que «desbloquearlo» con un toque, sobre todo en iPhone/iPad
+  abrirFicha(null);
+  // al añadir, la cámara se abre sola para escanear
+  if (cfg.token && navigator.mediaDevices?.getUserMedia) escanear().catch((e) => {
+    detenerCamara();
+    $("#estado-busqueda").textContent = "No se pudo abrir la cámara. Pulsa Escanear, usa «Leer foto» o escribe el título.";
+  });
+};
 
 // ---------- Vista anillo 3D (discos) ----------
 const anillo = { giro: 0, vel: 0, items: [], radio: 300, paso: 10, arrastre: null, movido: 0, raf: 0 };
