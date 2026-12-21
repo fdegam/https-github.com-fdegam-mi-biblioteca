@@ -421,3 +421,13 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 .tamano input { width: 120px; accent-color: #141414; margin: 0; }
 #lista.grid { padding-bottom: 96px; }
 @media (max-width: 699px) { body:has(.tamano:not([hidden])) .anadir { bottom: calc(80px + env(safe-area-inset-bottom)); } .tamano { bottom: calc(26px + env(safe-area-inset-bottom)); padding: 8px 12px; } .tamano input { width: 96px; } }
+
+/* Estante: título y autor bajo el libro del centro; viajan con la portada al deslizar */
+.estante .leyenda {
+  position: absolute; left: 50%; top: calc(100% + 26px); width: min(78vw, 300px); transform: translateX(-50%) translateY(6px);
+  display: flex; flex-direction: column; gap: 3px; text-align: center; pointer-events: none;
+  opacity: 0; transition: opacity .3s var(--ease), transform .3s var(--ease);
+}
+.estante .leyenda b { font-size: 1rem; font-weight: 600; color: #141414; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.estante .leyenda span { font-size: .85rem; color: var(--suave); }
+.estante .item.frente .leyenda { opacity: 1; transform: translateX(-50%); }
