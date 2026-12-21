@@ -777,6 +777,42 @@ $("#btn-anadir").onclick = () => abrirFicha(null);
 const anillo = { giro: 0, vel: 0, items: [], radio: 300, paso: 10, arrastre: null, movido: 0, raf: 0 };
 const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Color principal de la portada para el canto (con reserva si la imagen no deja leerse)
+const coloresLomo = new Map();
+function colorLomo(x) {
+  const clave = x.portada || x.titulo || "";
+  if (!coloresLomo.has(clave)) coloresLomo.set(clave, new Promise((ok) => {
+    const reserva = () => { const m = portadaGenerada(x).match(/background:([^;]+);color:([^"]+)/); ok([m[1], m[2]]); };
+    if (!x.portada) return reserva();
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onerror = reserva;
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas"); c.width = c.height = 24;
+        const g = c.getContext("2d", { willReadFrequently: true });
+        g.drawImage(img, 0, 0, 24, 24);
+        const d = g.getImageData(0, 0, 24, 24).data;
+        // agrupa los píxeles en cubos de color y elige el más frecuente, premiando los colores vivos
+        const cubos = new Map();
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], gg = d[i + 1], bb = d[i + 2];
+          const k = (r >> 5) << 6 | (gg >> 5) << 3 | (bb >> 5);
+          const sat = Math.max(r, gg, bb) - Math.min(r, gg, bb);
+          const e = cubos.get(k) || { n: 0, p: 0, r: 0, g: 0, b: 0 };
+          e.n++; e.p += 1 + sat / 128; e.r += r; e.g += gg; e.b += bb; cubos.set(k, e);
+        }
+        const m = [...cubos.values()].sort((a, b) => b.p - a.p)[0];
+        const [r, gg, bb] = [m.r / m.n, m.g / m.n, m.b / m.n].map(Math.round);
+        const luz = (0.299 * r + 0.587 * gg + 0.114 * bb) / 255;
+        ok([`rgb(${r},${gg},${bb})`, luz > 0.6 ? "#141414" : "#fafafa"]);
+      } catch { reserva(); }
+    };
+    img.src = x.portada;
+  }));
+  return coloresLomo.get(clave);
+}
+
 function pintarAnillo(items, def) {
   const lista = $("#lista");
   lista.innerHTML = `<div class="escena"><div class="rueda"></div></div>
@@ -790,6 +826,9 @@ function pintarAnillo(items, def) {
     b.innerHTML = portadaHTML(x);
     // grosor de la funda: cantos y trasera
     b.insertAdjacentHTML("beforeend", '<span class="canto izq"></span><span class="canto der"></span><span class="canto sup"></span><span class="canto inf"></span><span class="trasera"></span>');
+    const lomo = `<i>${esc(x.artista || "")}</i><b>${esc(x.titulo || "")}</b>`;
+    b.querySelectorAll(".canto.izq, .canto.der").forEach((c) => (c.innerHTML = lomo));
+    colorLomo(x).then(([fondo, tinta]) => { b.style.setProperty("--lomo", fondo); b.style.setProperty("--lomo-tinta", tinta); });
     if (x.portada) b.querySelector(".trasera").style.backgroundImage = `url("${x.portada.replace(/"/g, "%22")}")`;
     else b.querySelector(".trasera").textContent = x.titulo;
     b.onclick = () => { if (anillo.movido < 6) abrirFicha(x); };

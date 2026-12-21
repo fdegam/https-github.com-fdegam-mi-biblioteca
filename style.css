@@ -328,7 +328,7 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 .anillo .rotulo span { color: #444; }
 
 /* Grosor de las fundas en el anillo */
-.anillo { --grosor: 6px; }
+.anillo { --grosor: 12px; }
 .anillo .item { transform-style: preserve-3d; }
 .anillo .item .portada { position: absolute; inset: 0; transform: translateZ(calc(var(--grosor) / 2)); backface-visibility: hidden; }
 .anillo .trasera {
@@ -374,3 +374,17 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 .boton-portada.destacar { background: var(--tinta); color: #fff; border-color: var(--tinta); animation: latido 1.6s var(--ease) 2; }
 @keyframes latido { 50% { transform: scale(1.04); } }
 .fila button, .fila .boton-foto { white-space: nowrap; gap: 6px; }
+
+/* Lomo del vinilo: color de la portada con artista y álbum */
+.anillo .canto.izq, .anillo .canto.der {
+  background: var(--lomo, #222); color: var(--lomo-tinta, #fafafa);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5em; overflow: hidden;
+  font-size: 7.5px; line-height: 1; white-space: nowrap; letter-spacing: .02em;
+}
+.anillo .canto.izq i, .anillo .canto.izq b, .anillo .canto.der i, .anillo .canto.der b {
+  writing-mode: vertical-rl; font-style: normal; max-height: 48%; overflow: hidden; text-overflow: ellipsis;
+}
+.anillo .canto.izq b, .anillo .canto.der b { font-weight: 700; }
+.anillo .canto.izq i, .anillo .canto.der i { opacity: .8; }
+.anillo .canto.sup, .anillo .canto.inf { background: var(--lomo, #222); filter: brightness(.85); }
+@media (min-width: 700px) { .anillo { --grosor: 14px; } .anillo .canto.izq, .anillo .canto.der { font-size: 9px; } }
