@@ -554,11 +554,33 @@ $("#btn-borrar").onclick = async () => {
 $("#btn-cancelar").onclick = () => { detenerCamara(); $("#dlg-ficha").close(); };
 
 // ---------- Búsqueda automática de datos ----------
+// Quita la basura que traen algunos títulos: «/a», «(Spanish Edition)», el autor delante…
+function limpiarTitulo(t, autor = "") {
+  t = String(t || "").replace(/\s*\/\s*[a-z]?\s*$/i, "")
+    .replace(/\s*[([]?(spanish|english)[)\]]?\s+edition[)\]]?/gi, "")
+    .replace(/\s*-\s*(colou?r\s+)?illustrat\w*.*$/i, "").replace(/\s+/g, " ").trim();
+  const norma = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/-/g, " ").replace(/\s+/g, " ").toLowerCase();
+  const a = norma(String(autor || "").split(",")[0].trim());
+  if (a && norma(t).startsWith(a + " ")) t = t.slice(a.length).trim();
+  return t;
+}
 async function buscarLibro(isbn) {
+  const d = await buscarLibroFuentes(isbn);
+  if (d.titulo && !d.autor) {
+    // el autor falta a veces: buscarlo por el título
+    try {
+      const r = await jsonReintento(`https://openlibrary.org/search.json?title=${encodeURIComponent(d.titulo)}&fields=author_name,title&limit=5`, 2);
+      d.autor = (r.docs || []).find((x) => x.author_name)?.author_name?.[0] || "";
+    } catch {}
+  }
+  if (d.titulo) d.titulo = limpiarTitulo(d.titulo, d.autor);
+  return d;
+}
+async function buscarLibroFuentes(isbn) {
   isbn = isbn.replace(/[^0-9Xx]/g, "");
   // 1) Google Books (muy bueno con libros en español)
   try {
-    const r = await (await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`)).json();
+    const r = await (await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}&country=ES`)).json();
     const v = r.items?.[0]?.volumeInfo;
     if (v) {
       return {
@@ -601,7 +623,20 @@ async function buscarLibro(isbn) {
     if (v) return { isbn, titulo: v.title, autor: (v.authors || []).join(", "), editorial: v.publisher || "",
       anio: (v.publishedDate || "").slice(0, 4), portada: (v.imageLinks?.thumbnail || "").replace("http://", "https://") };
   } catch {}
+  const i10 = isbn10(isbn);
+  if (i10) try {
+    const r = await (await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${i10}&country=ES`)).json();
+    const v = r.items?.[0]?.volumeInfo;
+    if (v) return { isbn, titulo: [v.title, v.subtitle].filter(Boolean).join(": "), autor: (v.authors || []).join(", "),
+      editorial: v.publisher || "", anio: (v.publishedDate || "").slice(0, 4), paginas: v.pageCount || "",
+      portada: (v.imageLinks?.thumbnail || "").replace("http://", "https://") };
+  } catch {}
   return { isbn };
+}
+function isbn10(i) {
+  if (!/^978\d{10}$/.test(i)) return "";
+  const n = i.slice(3, 12), s = [...n].reduce((t, d, k) => t + d * (10 - k), 0), c = (11 - (s % 11)) % 11;
+  return n + (c === 10 ? "X" : c);
 }
 
 // Un mismo código se escribe de varias formas: UPC-A de 12 cifras o EAN-13 con un 0 delante
@@ -714,7 +749,7 @@ async function buscar() {
       avisoPortada(d);
       if (d.titulo) msg.textContent = d.portada ? `Encontrado: ${d.titulo}, con portada. Pulsa Guardar.` : `Encontrado: ${d.titulo}. No hay portada en internet: pon una foto.`;
       else msg.innerHTML = `Este libro aún no está en ninguna base de datos pública (pasa con ediciones muy recientes).
-        Escribe solo el título y el autor y pon una foto de la portada. <a href="https://www.google.com/search?q=isbn+${encodeURIComponent(limpio)}" target="_blank" rel="noopener">Buscar el ISBN en Google</a>`;
+        Escribe el título (y el autor) arriba y pulsa Buscar para ver sus ediciones. <a href="https://www.google.com/search?q=isbn+${encodeURIComponent(limpio)}" target="_blank" rel="noopener">Buscar el ISBN en Google</a>`;
     } else {
       const res = await buscarDiscos(v);
       if (!res.length) {
@@ -778,11 +813,17 @@ async function buscarEdicionesLibro(texto) {
 
   // Open Library: las obras que coinciden y TODAS sus ediciones (también las antiguas sin ISBN)
   const ol = (async () => {
-    const r = await jsonReintento(`https://openlibrary.org/search.json?q=${encodeURIComponent(titulo)}&fields=key,title,author_name&limit=3`);
+    // obras que coinciden, pidiendo primero las que tienen edición en castellano
+    const [es, todas] = await Promise.all([
+      jsonReintento(`https://openlibrary.org/search.json?q=${encodeURIComponent(titulo + " language:spa")}&fields=key,title,author_name&limit=3`),
+      jsonReintento(`https://openlibrary.org/search.json?q=${encodeURIComponent(titulo)}&fields=key,title,author_name&limit=3&lang=es`),
+    ]);
+    const vistasObra = new Set();
+    const r = { docs: [...(es.docs || []), ...(todas.docs || [])].filter((w) => !vistasObra.has(w.key) && vistasObra.add(w.key)).slice(0, 4) };
     await Promise.all((r.docs || []).map(async (w) => {
-      const e = await jsonReintento(`https://openlibrary.org${w.key}/editions.json?limit=100`);
+      const e = await jsonReintento(`https://openlibrary.org${w.key}/editions.json?limit=1000`);
       for (const x of e.entries || []) ediciones.push({
-        titulo: x.title || w.title, autor: (w.author_name || []).join(", "),
+        titulo: limpiarTitulo(x.title || w.title, (w.author_name || [])[0]), autor: (w.author_name || []).join(", "),
         editorial: (x.publishers || [])[0] || "", anio: anioDe(x.publish_date),
         paginas: x.number_of_pages || "", isbn: (x.isbn_13 || x.isbn_10 || [])[0] || "",
         idioma: IDIOMAS[(x.languages?.[0]?.key || "").split("/").pop()] || "",
@@ -792,11 +833,16 @@ async function buscarEdicionesLibro(texto) {
   })().catch(() => {});
   // Google Books: cada resultado ya es una edición concreta
   const gb = (async () => {
-    const r = await (await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent("intitle:" + titulo)}&maxResults=30&printType=books`)).json();
-    for (const i of r.items || []) {
+    const base = "https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=40&country=ES&q=";
+    const resp = await Promise.all([
+      jsonReintento(base + encodeURIComponent(titulo) + "&langRestrict=es", 2),   // solo en castellano, también por autor
+      jsonReintento(base + encodeURIComponent("intitle:" + titulo) + "&langRestrict=es", 2),
+      jsonReintento(base + encodeURIComponent("intitle:" + titulo), 2),           // cualquier idioma
+    ]);
+    for (const i of resp.flatMap((r) => r.items || [])) {
       const v = i.volumeInfo;
       ediciones.push({
-        titulo: v.title + (v.subtitle ? ": " + v.subtitle : ""), autor: (v.authors || []).join(", "),
+        titulo: limpiarTitulo(v.title + (v.subtitle ? ": " + v.subtitle : ""), (v.authors || [])[0]), autor: (v.authors || []).join(", "),
         editorial: v.publisher || "", anio: anioDe(v.publishedDate), paginas: v.pageCount || "",
         isbn: (v.industryIdentifiers || []).find((x) => x.type === "ISBN_13")?.identifier || "",
         idioma: { es: "español", en: "inglés", ca: "catalán", fr: "francés" }[v.language] || "",
@@ -809,14 +855,19 @@ async function buscarEdicionesLibro(texto) {
   // quitar repetidas, filtrar por año si se escribió, y poner primero las ediciones en español
   const vistas = new Set();
   let lista = ediciones.filter((e) => {
-    const k = (e.isbn || [e.titulo, e.editorial, e.anio].join("|")).toLowerCase();
+    const k = [e.titulo, e.editorial, e.anio].join("|").toLowerCase().normalize("NFD").replace(/[^a-z0-9|]/g, "");
     if (vistas.has(k)) return false; vistas.add(k); return true;
   });
   if (anio) {
     const cerca = lista.filter((e) => e.anio && Math.abs(e.anio - anio) <= 1);
     if (cerca.length) lista = cerca;
   }
-  lista.sort((a, b) => (b.idioma === "español") - (a.idioma === "español") || (a.anio || 9999) - (b.anio || 9999));
+  // el autor con más ediciones suele ser «el de verdad» (Brontë frente a adaptaciones raras)
+  const primerAutor = (e) => (e.autor || "").split(",")[0].trim().toLowerCase();
+  const cuenta = {};
+  lista.forEach((e) => { const a = primerAutor(e); if (a) cuenta[a] = (cuenta[a] || 0) + 1; });
+  const nota = (e) => (e.idioma === "español" ? 2 : 0) + (cuenta[primerAutor(e)] || 0) / lista.length * 3 + (e.portada ? 0.3 : 0);
+  lista.sort((a, b) => nota(b) - nota(a) || (a.anio || 9999) - (b.anio || 9999));
   lista = lista.slice(0, 40);
   if (!lista.length) { msg.textContent = "No he encontrado ediciones. Prueba con otro título, o rellénalo a mano abajo."; return; }
   msg.textContent = `${lista.length} ediciones${anio ? " de " + anio + " o cerca" : ""}. Elige la tuya:`;
@@ -1196,6 +1247,34 @@ function girarEstante() {
   }
 }
 $("#lista").addEventListener("scroll", () => requestAnimationFrame(girarEstante), { passive: true });
+// Ordenador: al mover el cursor de izquierda a derecha, la estantería se desliza hasta ese punto
+const cursorEstante = { objetivo: null, anim: 0 };
+function moverHaciaObjetivo() {
+  const l = $("#lista");
+  if (cursorEstante.objetivo == null || !l.classList.contains("estante")) { cursorEstante.anim = 0; return; }
+  const falta = cursorEstante.objetivo - l.scrollLeft;
+  if (Math.abs(falta) < 1) { cursorEstante.anim = 0; return; }
+  l.scrollLeft += falta * 0.12; // se acerca con suavidad
+  cursorEstante.anim = requestAnimationFrame(moverHaciaObjetivo);
+}
+$("#lista").addEventListener("pointermove", (e) => {
+  const l = e.currentTarget;
+  if (e.pointerType !== "mouse" || !l.classList.contains("estante")) return;
+  const r = l.getBoundingClientRect();
+  const margen = Math.min(120, r.width * 0.12);
+  const f = Math.max(0, Math.min(1, (e.clientX - r.left - margen) / (r.width - 2 * margen)));
+  cursorEstante.objetivo = f * (l.scrollWidth - l.clientWidth);
+  l.classList.add("con-raton");
+  if (!cursorEstante.anim) cursorEstante.anim = requestAnimationFrame(moverHaciaObjetivo);
+});
+$("#lista").addEventListener("wheel", (e) => {
+  const l = e.currentTarget;
+  if (!l.classList.contains("estante") || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  cursorEstante.objetivo = Math.max(0, Math.min(l.scrollWidth - l.clientWidth, (cursorEstante.objetivo ?? l.scrollLeft) + e.deltaY));
+  l.classList.add("con-raton");
+  if (!cursorEstante.anim) cursorEstante.anim = requestAnimationFrame(moverHaciaObjetivo);
+}, { passive: false });
 window.addEventListener("resize", girarEstante);
 const ICONO_ESTANTE = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M8.5 4v16M13 6l4 14M3 20h18"/></svg>';
 const ICONO_ANILLO = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4.5"/><path d="M7 9.2v5.6M12 7.5v9M17 9.2v5.6"/></svg>';
