@@ -1,6 +1,6 @@
 [
   {
-    "titulo": "Arquitectura Moderna de la a a la Z",
+    "titulo": "Arquitectura Moderna de la A a la Z",
     "autor": "TASCHEN",
     "editorial": "TASCHEN",
     "anio": "2016",
@@ -45,7 +45,7 @@
     "anadido": "2026-12-21"
   },
   {
-    "titulo": "Antoine de Saint Exupery The Little Prince - Colour Illustrations  /a",
+    "titulo": "The Little Prince",
     "autor": "Antoine de Saint-Exupéry",
     "editorial": "imusti",
     "anio": "2016",
@@ -60,7 +60,7 @@
     "anadido": "2026-12-21"
   },
   {
-    "titulo": "Diseño Industrial de la a a la Z",
+    "titulo": "Diseño Industrial de la A a la Z",
     "autor": "Charlotte & Peter Fiell",
     "editorial": "TASCHEN",
     "anio": "2017",
@@ -90,9 +90,9 @@
     "anadido": "2026-12-21"
   },
   {
-    "titulo": "Antología de los poetas estadounidenses",
+    "titulo": "Antología de las poetas estadounidenses",
     "autor": "",
-    "editorial": "",
+    "editorial": "Alba",
     "anio": "",
     "isbn": "9788490657072",
     "paginas": "",
@@ -105,7 +105,7 @@
     "anadido": "2026-12-21"
   },
   {
-    "titulo": "Morí por belleza",
+    "titulo": "Morí por la belleza",
     "autor": "Emily Dickinson",
     "editorial": "Penguin Random House",
     "anio": "2017",
@@ -120,8 +120,8 @@
     "anadido": "2026-12-21"
   },
   {
-    "titulo": "Cubres borrascosas",
-    "autor": "",
+    "titulo": "Cumbres borrascosas",
+    "autor": "Emily Brontë",
     "editorial": "Planeta",
     "anio": "2018",
     "isbn": "9788408181804",
@@ -271,7 +271,7 @@
   },
   {
     "titulo": "Otra vuelta de tuerca",
-    "autor": "H. Jame",
+    "autor": "Henry James",
     "editorial": "Editorial Lectorum",
     "anio": "2000",
     "isbn": "9789685270137",
@@ -465,7 +465,7 @@
     "anadido": "2026-12-21"
   },
   {
-    "titulo": "La última estrella - 1. edición.",
+    "titulo": "La última estrella",
     "autor": "Richard Yancey",
     "editorial": "RBA",
     "anio": "2016",
@@ -571,7 +571,7 @@
   },
   {
     "titulo": "Balada de pájaros cantores y serpientes",
-    "autor": "Suzzane collins",
+    "autor": "Suzanne Collins",
     "editorial": "RBA",
     "anio": "2020",
     "isbn": "9788427220287",

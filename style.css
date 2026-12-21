@@ -486,3 +486,47 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 @keyframes vista-entra { from { opacity: 0; transform: scale(1.02); } }
 @media (prefers-reduced-motion: reduce) { .btn-vista.girando .ico, .btn-vista.girando span { animation: none; } }
 .estante .leyenda span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Búsqueda + botón de filtros ---- */
+.fila-busqueda { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 0; }
+.fila-busqueda .busqueda { flex: 1; min-width: 0; }
+.btn-filtros {
+  position: relative; flex: none; width: var(--toque); height: var(--toque); padding: 0; display: grid; place-items: center;
+  border-radius: 50%; border: 0; background: var(--gris); color: var(--tinta); cursor: pointer;
+  transition: background .2s var(--ease), color .2s var(--ease), transform .15s var(--ease);
+}
+.btn-filtros:active { transform: scale(.94); }
+.btn-filtros:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+.btn-filtros .ico { width: 20px; height: 20px; }
+.btn-filtros.con-filtros { background: var(--tinta); color: #fff; }
+.cuenta-filtros {
+  position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px;
+  background: #fff; color: var(--tinta); box-shadow: 0 0 0 2px var(--tinta); font-size: .7rem; font-weight: 600; line-height: 18px; text-align: center;
+}
+.filtros { display: none !important; }
+
+/* ---- Panel de filtros ---- */
+.dlg-filtros { width: min(560px, 100%); max-height: min(86dvh, 760px); }
+.dlg-filtros form { display: flex; flex-direction: column; gap: 18px; }
+.cab-filtros { display: flex; align-items: baseline; justify-content: space-between; }
+.cab-filtros h2 { margin: 0; }
+.enlace { border: 0; background: none; padding: 6px 0; color: var(--suave); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; font-size: .9rem; }
+.selectores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.selectores label { display: flex; flex-direction: column; gap: 6px; font-size: .8rem; color: var(--suave); margin: 0; }
+.selectores select { width: 100%; }
+.grupo-chips { border: 0; margin: 0 0 14px; padding: 0; min-width: 0; }
+.grupo-chips legend { padding: 0; margin-bottom: 8px; font-size: .95rem; font-weight: 600; color: var(--tinta); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 172px; overflow-y: auto; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 99px;
+  border: 1px solid #e3e3e0; background: #fff; color: var(--tinta); font: inherit; font-size: .88rem; cursor: pointer;
+  transition: background .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease), transform .12s var(--ease);
+}
+.chip small { color: var(--suave); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.chip:active { transform: scale(.96); }
+.chip:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+.chip.activo { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.chip.activo small { color: rgba(255,255,255,.7); }
+.pie-filtros { position: sticky; bottom: 0; padding-top: 8px; background: linear-gradient(rgba(255,255,255,0), #fff 30%); }
+.pie-filtros .primary { width: 100%; min-height: 48px; }
+@media (max-width: 699px) { .selectores { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .selectores label:first-child { grid-column: 1 / -1; } }

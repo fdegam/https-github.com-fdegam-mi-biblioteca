@@ -15,6 +15,7 @@ const COLECCIONES = {
       ["isbn", "ISBN"],
       ["paginas", "Páginas"],
       ["genero", "Género"],
+      ["saga", "Saga o colección (si es parte de una)", "ancho"],
       ["estado", "Estado", "", ["Pendiente", "Leyendo", "Leído"]],
       ["ubicacion", "Ubicación (estantería, habitación…)", "ancho"],
       ["portada", "Portada", "oculto"],
@@ -180,8 +181,11 @@ function pintar() {
   const ext = $("#filtro-extra").value;
   const orden = $("#orden").value;
 
+  const f = estado.filtros;
   let items = estado.datos[estado.col].filter((x) =>
-    (!q || texto(x).includes(q)) && (!gen || x.genero === gen) && (!ext || x[def.extra.campo] === ext));
+    (!q || texto(x).includes(q)) && (!gen || x.genero === gen) && (!ext || x[def.extra.campo] === ext) &&
+    (!f.saga || sagaDe(x) === f.saga) && (!f.autor || autoresDe(x).includes(f.autor)) && (!f.epoca || epocaDe(x) === f.epoca));
+  actualizarCuentaFiltros();
 
   const clave = { titulo: (x) => x.titulo, autor: def.autor, anio: (x) => x.anio, anadido: (x) => x.anadido }[orden];
   items.sort((a, b) => String(clave(a) || "").localeCompare(String(clave(b) || ""), "es", { numeric: true }));
@@ -213,12 +217,91 @@ function pintar() {
   for (const c of Object.keys(COLECCIONES)) $("#n-" + c).textContent = estado.datos[c].length;
 }
 
+// ---------- Filtro inteligente: sagas, autores y épocas salen solos de tu colección ----------
+estado.filtros = { saga: "", autor: "", epoca: "" };
+// «Heartstopper 4. Más que palabras» → «Heartstopper»; «Harry Potter y…» no (sin número)
+// Sagas conocidas cuyos títulos no llevan número
+const SAGAS = {
+  "Los juegos del hambre": ["los juegos del hambre", "en llamas", "sinsajo", "balada de pajaros cantores y serpientes", "amanecer en la cosecha", "amanecer de la cosecha"],
+  "La quinta ola": ["la quinta ola", "el mar infinito", "la ultima estrella"],
+  "Las crónicas de Narnia": ["el sobrino del mago", "el leon, la bruja y el armario", "el leon la bruja y el armario", "el caballo y el muchacho", "el principe caspian", "la travesia del viajero del alba", "la silla de plata", "la ultima batalla"],
+  "Harry Potter": ["harry potter"],
+  "Crepúsculo": ["crepusculo", "luna nueva", "eclipse", "amanecer", "sol de medianoche"],
+  "Divergente": ["divergente", "insurgente", "leal"],
+  "El señor de los anillos": ["la comunidad del anillo", "las dos torres", "el retorno del rey", "el señor de los anillos"],
+  "Canción de hielo y fuego": ["juego de tronos", "choque de reyes", "tormenta de espadas", "festin de cuervos", "danza de dragones"],
+  "Percy Jackson": ["percy jackson"],
+  "El cementerio de los libros olvidados": ["la sombra del viento", "el juego del angel", "el prisionero del cielo", "el laberinto de los espiritus"],
+  "Millennium": ["los hombres que no amaban a las mujeres", "la chica que soñaba con una cerilla", "la reina en el palacio de las corrientes de aire"],
+  "Cazadores de sombras": ["cazadores de sombras"],
+  "Heartstopper": ["heartstopper"],
+};
+const normal = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+function sagaDe(x) {
+  if (x.saga) return x.saga.trim();
+  const t = normal(x.titulo);
+  for (const [saga, titulos] of Object.entries(SAGAS)) if (titulos.some((k) => t === k || t.startsWith(k + " ") || t.startsWith(k + ":") || t.startsWith(k + "."))) return saga;
+  const m = String(x.titulo || "").match(/^(.{3,}?)\s*(?:[,:#(-]\s*)?(?:vol(?:umen)?\.?\s*|libro\s*|tomo\s*|n[ºo°]\.?\s*)?(\d{1,2}|[IVX]{1,4})\s*(?:[.:)\-–]|$)/i);
+  return m ? m[1].replace(/[\s,:#(-]+$/, "").trim() : "";
+}
+const autoresDe = (x) => String(COLECCIONES[estado.col].autor(x) || "").split(/\s*(?:,|;)\s*/).map((a) => a.trim()).filter((a) => a.length > 1);
+const ROMANOS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
+function epocaDe(x) {
+  const a = parseInt(x.anio, 10);
+  if (!a || a < 1000 || a > 2100) return "";
+  if (estado.col === "discos") return a >= 2000 ? `Años ${a - (a % 10)}` : `Años ${String(a - (a % 10)).slice(2)}`;
+  return "Siglo " + ROMANOS[Math.floor((a - 1) / 100) + 1];
+}
+function grupoChips(titulo, clave, valores) {
+  if (!valores.length) return "";
+  return `<fieldset class="grupo-chips"><legend>${titulo}</legend><div class="chips">${valores.map(([v, n]) =>
+    `<button type="button" class="chip${estado.filtros[clave] === v ? " activo" : ""}" data-clave="${clave}" data-valor="${esc(v)}" aria-pressed="${estado.filtros[clave] === v}">${esc(v)}<small>${n}</small></button>`).join("")}</div></fieldset>`;
+}
+function contar(lista, fn, minimo = 1) {
+  const c = new Map();
+  for (const x of lista) for (const v of [].concat(fn(x)).filter(Boolean)) c.set(v, (c.get(v) || 0) + 1);
+  return [...c].filter(([, n]) => n >= minimo);
+}
+function pintarGruposFiltro() {
+  const datos = estado.datos[estado.col], esLibro = estado.col === "libros";
+  const sagas = contar(datos, sagaDe, 2).sort((a, b) => a[0].localeCompare(b[0], "es"));
+  const autores = contar(datos, autoresDe).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
+  const epocas = contar(datos, epocaDe).sort((a, b) => b[0].localeCompare(a[0], "es", { numeric: true }));
+  $("#grupos-filtro").innerHTML =
+    grupoChips(esLibro ? "Sagas y colecciones" : "Series", "saga", sagas) +
+    grupoChips(esLibro ? "Autores" : "Artistas", "autor", autores) +
+    grupoChips(esLibro ? "Época de la edición" : "Década", "epoca", epocas);
+}
+function actualizarCuentaFiltros() {
+  const n = Object.values(estado.filtros).filter(Boolean).length + [$("#filtro-genero").value, $("#filtro-extra").value].filter(Boolean).length;
+  const c = $(".cuenta-filtros");
+  c.hidden = !n; c.textContent = n;
+  $("#btn-filtros").classList.toggle("con-filtros", n > 0);
+}
+$("#btn-filtros").onclick = () => { pintarGruposFiltro(); $("#dlg-filtros").showModal(); };
+$("#grupos-filtro").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  const { clave, valor } = b.dataset;
+  estado.filtros[clave] = estado.filtros[clave] === valor ? "" : valor;
+  pintarGruposFiltro(); pintar();
+  $("#btn-ver-filtros").textContent = `Ver ${$("#lista").querySelectorAll(".item").length || "resultados"}`;
+});
+$("#btn-quitar-filtros").onclick = () => {
+  estado.filtros = { saga: "", autor: "", epoca: "" };
+  $("#filtro-genero").value = ""; $("#filtro-extra").value = "";
+  pintarGruposFiltro(); pintar();
+  $("#btn-ver-filtros").textContent = "Ver resultados";
+};
+$("#dlg-filtros").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
 function prepararFiltros() {
   const def = COLECCIONES[estado.col];
   const generos = [...new Set(estado.datos[estado.col].map((x) => x.genero).filter(Boolean))].sort();
-  $("#filtro-genero").innerHTML = `<option value="">Todos los géneros</option>` +
+  estado.filtros = { saga: "", autor: "", epoca: "" };
+  $("#lbl-extra").firstChild.textContent = estado.col === "libros" ? "Estado" : "Formato";
+  $("#filtro-genero").innerHTML = `<option value="">Todos</option>` +
     generos.map((g) => `<option>${esc(g)}</option>`).join("");
-  $("#filtro-extra").innerHTML = `<option value="">${def.extra.todos}</option>` +
+  $("#filtro-extra").innerHTML = `<option value="">Todos</option>` +
     def.extra.opciones.map((o) => `<option>${o}</option>`).join("");
 }
 
@@ -509,11 +592,24 @@ async function buscarPortadaDisco(d) {
   return primeraQueExista((ap.results || []).map((x) => (x.artworkUrl100 || "").replace("100x100bb", "600x600bb")));
 }
 
+// Pide a cada fuente la versión grande de la portada (las guardadas suelen ser miniaturas)
+function portadaGrande(u = "") {
+  return u
+    .replace(/(covers\.openlibrary\.org\/b\/[a-z]+\/[^-]+)-[SM]\.jpg/, "$1-L.jpg")
+    .replace(/(books\.google[^"]*?)&zoom=\d/, "$1&zoom=1").replace(/(books\.google[^"]*?)(&fife=[^&]*)?$/, "$1&fife=w800")
+    .replace(/\/\d{2,3}x\d{2,3}bb\./, "/1000x1000bb.")
+    .replace(/(coverartarchive\.org\/release(?:-group)?\/[^/]+\/front)-(?:250|500)$/, "$1-1200");
+}
 function portadaHTML(x) {
   if (!x.portada) return portadaGenerada(x);
-  return `<img class="portada" loading="lazy" src="${esc(x.portada)}" alt="" data-t="${esc(x.titulo)}" data-a="${esc(x.autor || x.artista || "")}" onerror="portadaFallo(this)" onload="if(this.naturalWidth<40)portadaFallo(this)">`;
+  const grande = portadaGrande(x.portada);
+  return `<img class="portada" loading="lazy" decoding="async" src="${esc(grande)}" alt="" data-orig="${esc(x.portada)}" data-t="${esc(x.titulo)}" data-a="${esc(x.autor || x.artista || "")}" onerror="portadaFallo(this)" onload="if(this.naturalWidth<40)portadaFallo(this)">`;
 }
-window.portadaFallo = (img) => { img.outerHTML = portadaGenerada({ titulo: img.dataset.t, autor: img.dataset.a }); };
+window.portadaFallo = (img) => {
+  // si la versión grande no existe, vuelve a la original antes de rendirse
+  if (img.dataset.orig && img.src !== img.dataset.orig && !img.dataset.reintento) { img.dataset.reintento = 1; img.src = img.dataset.orig; return; }
+  img.outerHTML = portadaGenerada({ titulo: img.dataset.t, autor: img.dataset.a });
+};
 
 // Portada de reserva bonita (si de verdad no hay ninguna): color según el título
 function portadaGenerada(x, extra = "") {
@@ -584,7 +680,7 @@ $("#btn-cancelar").onclick = () => { detenerCamara(); $("#dlg-ficha").close(); }
 function limpiarTitulo(t, autor = "") {
   t = String(t || "").replace(/\s*\/\s*[a-z]?\s*$/i, "")
     .replace(/\s*[([]?(spanish|english)[)\]]?\s+edition[)\]]?/gi, "")
-    .replace(/\s*-\s*(colou?r\s+)?illustrat\w*.*$/i, "").replace(/\s+/g, " ").trim();
+    .replace(/\s*-\s*(colou?r\s+)?illustrat\w*.*$/i, "").replace(/\s*[-–(]\s*\d+\s*[.ªº]?\s*edici[oó]n\.?\)?\s*$/i, "").replace(/\s+/g, " ").trim();
   const norma = (x) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/-/g, " ").replace(/\s+/g, " ").toLowerCase();
   const a = norma(String(autor || "").split(",")[0].trim());
   if (a && norma(t).startsWith(a + " ")) t = t.slice(a.length).trim();

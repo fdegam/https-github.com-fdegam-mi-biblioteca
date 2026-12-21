@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=31">
+  <link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
   <header class="top">
@@ -28,21 +28,14 @@
   </header>
 
   <section class="toolbar">
-    <label class="busqueda"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="buscar" type="search" placeholder="Buscar título, autor, artista…" aria-label="Buscar"></label>
-    <div class="filtros">
-      <select id="filtro-genero" aria-label="Género"><option value="">Todos los géneros</option></select>
-      <select id="filtro-extra" aria-label="Filtro"></select>
-      <select id="orden" aria-label="Ordenar">
-        <option value="anadido">Últimos añadidos</option>
-        <option value="titulo">Título</option>
-        <option value="autor">Autor / artista</option>
-        <option value="anio">Año</option>
-      </select>
-      <div class="vistas" hidden role="group" aria-label="Vista">
+    <div class="fila-busqueda">
+      <label class="busqueda"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="buscar" type="search" placeholder="Buscar título, autor, artista…" aria-label="Buscar"></label>
+      <button type="button" id="btn-filtros" class="btn-filtros" aria-label="Filtrar y ordenar" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="cuenta-filtros" hidden></span></button>
+    </div>
+    <div class="vistas" hidden role="group" aria-label="Vista">
         <button class="vista active" data-vista="grid" aria-label="Cuadrícula"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
         <button class="vista" data-vista="estante" aria-label="Estantería"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M8.5 4v16M13 6l4 14M3 20h18"/></svg></button>
       </div>
-    </div>
     <button id="btn-anadir" class="primary anadir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Añadir</span></button>
   </section>
 
@@ -93,10 +86,29 @@
     </form>
   </dialog>
 
+  <!-- Filtros inteligentes -->
+  <dialog id="dlg-filtros" class="dlg-filtros" aria-labelledby="t-filtros">
+    <form method="dialog">
+      <div class="cab-filtros"><h2 id="t-filtros">Filtrar</h2><button type="button" id="btn-quitar-filtros" class="enlace">Quitar filtros</button></div>
+      <div class="selectores">
+        <label>Ordenar<select id="orden">
+          <option value="anadido">Últimos añadidos</option>
+          <option value="titulo">Título</option>
+          <option value="autor">Autor / artista</option>
+          <option value="anio">Año</option>
+        </select></label>
+        <label>Género<select id="filtro-genero"><option value="">Todos</option></select></label>
+        <label id="lbl-extra">Estado<select id="filtro-extra"></select></label>
+      </div>
+      <div id="grupos-filtro"></div>
+      <div class="pie-filtros"><button type="submit" class="primary" id="btn-ver-filtros">Ver resultados</button></div>
+    </form>
+  </dialog>
+
   <!-- Ajustes -->
   <dialog id="dlg-ajustes">
     <form method="dialog" id="form-ajustes">
-      <h2>Ajustes <small class="ayuda">versión 31</small></h2>
+      <h2>Ajustes <small class="ayuda">versión 32</small></h2>
       <p class="ayuda">Para guardar cambios directamente en GitHub, pega aquí un
         <b>token de acceso</b> con permiso de escritura en este repositorio. Se guarda
         solo en este navegador. Sin token, la web funciona igual en modo lectura y puedes
@@ -113,6 +125,6 @@
   </dialog>
 
   <div id="aviso" class="aviso" hidden></div>
-  <script src="app.js?v=31"></script>
+  <script src="app.js?v=32"></script>
 </body>
 </html>
