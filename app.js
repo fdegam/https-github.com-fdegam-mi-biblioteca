@@ -160,7 +160,8 @@ function texto(x) {
 function ajustarTamano() {
   const caja = $("#tamano"), rango = $("#rango-tamano"), lista = $("#lista");
   const enGrid = estado.vista !== "estante" && estado.vista !== "anillo";
-  caja.hidden = !enGrid;
+  caja.hidden = false;
+  caja.classList.toggle("solo-boton", !enGrid);
   const guardado = +localStorage.getItem("bib-tam-" + estado.col);
   const porDefecto = Math.round(Math.min(230, (innerWidth - 50) / 2));
   rango.value = guardado || porDefecto;
@@ -190,7 +191,7 @@ function pintar() {
   lista.className = (estado.vista === "estante" ? "estante " : estado.vista === "anillo" ? "anillo " : "grid ") + estado.col;
   lista.innerHTML = "";
   if (estado.vista === "anillo") { pintarAnillo(items, def); $("#vacio").hidden = items.length > 0;
-    for (const c of Object.keys(COLECCIONES)) $("#n-" + c).textContent = estado.datos[c].length; return; }
+    for (const c of Object.keys(COLECCIONES)) $("#n-" + c).textContent = estado.datos[c].length; ajustarTamano(); pintarBotonVista(); return; }
   for (const x of items) {
     const b = document.createElement("button");
     b.className = "item";
@@ -207,6 +208,7 @@ function pintar() {
   }
   if (estado.vista === "estante") requestAnimationFrame(girarEstante);
   ajustarTamano();
+  pintarBotonVista();
   $("#vacio").hidden = items.length > 0;
   for (const c of Object.keys(COLECCIONES)) $("#n-" + c).textContent = estado.datos[c].length;
 }
@@ -1302,6 +1304,20 @@ $("#lista").addEventListener("wheel", (e) => {
 window.addEventListener("resize", girarEstante);
 const ICONO_ESTANTE = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M8.5 4v16M13 6l4 14M3 20h18"/></svg>';
 const ICONO_ANILLO = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4.5"/><path d="M7 9.2v5.6M12 7.5v9M17 9.2v5.6"/></svg>';
+function pintarBotonVista() {
+  const b = $("#btn-vista"), especial = estado.col === "discos" ? "anillo" : "estante";
+  const enGrid = estado.vista !== especial;
+  // el icono enseña la vista a la que vas a pasar
+  b.innerHTML = enGrid ? (especial === "anillo" ? ICONO_ANILLO : ICONO_ESTANTE) : ICONO_GRID;
+  b.setAttribute("aria-label", enGrid ? (especial === "anillo" ? "Ver como anillo 3D" : "Ver como estantería") : "Ver como cuadrícula");
+}
+const ICONO_GRID = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+$("#btn-vista").onclick = () => {
+  const especial = estado.col === "discos" ? "anillo" : "estante";
+  estado.vista = estado.vista === especial ? "grid" : especial;
+  localStorage.setItem("bib-vista-" + estado.col, estado.vista);
+  pintar();
+};
 function prepararVistas() {
   const especial = estado.col === "discos" ? "anillo" : "estante";
   estado.vista = localStorage.getItem("bib-vista-" + estado.col) || (estado.col === "discos" ? "anillo" : "grid");
@@ -1334,13 +1350,15 @@ modoEdicion();
     if (!p) continue;
     try {
       const crudo = JSON.parse(p);
-      const pend = limpiar(col, Array.isArray(crudo) ? crudo : crudo.datos);
-      // si lo pendiente es igual a lo guardado, no hay nada que subir
-      if (JSON.stringify(pend) === JSON.stringify(estado.datos[col])) localStorage.removeItem("bib-pendiente-" + col);
-      else {
-        if (!Array.isArray(crudo) && crudo.base) estado.base[col] = limpiar(col, crudo.base);
-        estado.datos[col] = pend;
-      }
+      const remoto = estado.datos[col];
+      let junto;
+      if (Array.isArray(crudo)) {
+        // formato antiguo: solo se rescatan los añadidos que no llegaron a subir, nunca se tapa lo de GitHub
+        const hay = new Set(remoto.map((x) => x.id));
+        junto = [...remoto, ...limpiar(col, crudo).filter((x) => !hay.has(x.id))];
+      } else junto = fusionar(limpiar(col, crudo.base || []), limpiar(col, crudo.datos), remoto);
+      if (JSON.stringify(junto) === JSON.stringify(remoto)) localStorage.removeItem("bib-pendiente-" + col);
+      else estado.datos[col] = junto; // la base sigue siendo lo de GitHub: al subir solo va la diferencia
     } catch { localStorage.removeItem("bib-pendiente-" + col); }
   }
   subirPendientes();

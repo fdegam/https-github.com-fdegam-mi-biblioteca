@@ -434,3 +434,12 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 
 /* con ratón el desplazamiento lo lleva el cursor: sin «imán» que lo frene */
 .estante.con-raton { scroll-snap-type: none; cursor: default; }
+
+/* Botón único de vista, abajo junto al deslizador */
+.vistas[hidden] { display: none !important; }
+.btn-vista { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #141414; cursor: pointer; }
+.btn-vista:active { transform: scale(.92); }
+.btn-vista .ico { width: 20px; height: 20px; }
+.sep-tamano { width: 1px; height: 18px; background: #e2e2e0; }
+.tamano.solo-boton { padding: 4px; }
+.tamano.solo-boton > :not(.btn-vista) { display: none; }
