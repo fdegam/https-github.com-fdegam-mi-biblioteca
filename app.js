@@ -43,7 +43,7 @@ const COLECCIONES = {
   },
 };
 
-const estado = { vista: localStorage.getItem("bib-vista-libros") || "grid", col: "libros", datos: { libros: [], discos: [] }, sha: {}, editando: null };
+const estado = { vista: localStorage.getItem("bib-vista-libros") || "grid", col: "libros", datos: { libros: [], discos: [] }, sha: {}, base: { libros: [], discos: [] }, editando: null };
 
 // ---------- Configuración (repositorio + token, solo en este navegador) ----------
 function repoPorDefecto() {
@@ -65,7 +65,20 @@ function limpiar(col, lista) {
 async function cargar(col) {
   const r = await fetch(COLECCIONES[col].archivo + "?t=" + Date.now());
   estado.datos[col] = limpiar(col, r.ok ? await r.json() : []);
+  estado.base[col] = structuredClone(estado.datos[col]);
 }
+
+// Junta mis cambios con lo que haya en GitHub (otro aparato pudo guardar entre medias):
+// solo se aplica lo que YO añadí, cambié o borré respecto a lo que cargué; lo demás se respeta.
+function fusionar(base, mio, remoto) {
+  const porId = (l) => new Map(l.map((x) => [x.id, x]));
+  const B = porId(base), M = porId(mio), R = porId(remoto);
+  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [id, x] of M) if (!B.has(id) || !igual(B.get(id), x)) R.set(id, x); // añadidos y cambiados
+  for (const id of B.keys()) if (!M.has(id)) R.delete(id);                         // borrados
+  return [...R.values()];
+}
+const desdeB64 = (t) => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
 
 function b64(texto) {
   return btoa(String.fromCharCode(...new TextEncoder().encode(texto)));
@@ -75,16 +88,27 @@ async function guardarEnGitHub(col, mensaje) {
   const { archivo } = COLECCIONES[col];
   const url = `https://api.github.com/repos/${cfg.repo}/contents/${archivo}`;
   const cab = { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json" };
-  const actual = await fetch(url + "?t=" + Date.now(), { headers: cab });
-  if (actual.ok) estado.sha[col] = (await actual.json()).sha;
-  const cuerpo = {
-    message: mensaje,
-    content: b64(JSON.stringify(limpiar(col, estado.datos[col]), null, 2) + "\n"),
-    sha: estado.sha[col],
-  };
-  const r = await fetch(url, { method: "PUT", headers: cab, body: JSON.stringify(cuerpo) });
-  if (!r.ok) throw new Error((await r.json()).message || r.status);
-  estado.sha[col] = (await r.json()).content.sha;
+  for (let intento = 0; intento < 4; intento++) {
+    const actual = await fetch(url + "?t=" + Date.now(), { headers: cab, cache: "no-store" });
+    let remoto = [];
+    if (actual.ok) {
+      const j = await actual.json();
+      estado.sha[col] = j.sha;
+      try { remoto = limpiar(col, JSON.parse(desdeB64(j.content || ""))); } catch { remoto = estado.base[col] || []; }
+    } else if (actual.status !== 404) throw new Error((await actual.json().catch(() => ({}))).message || actual.status);
+    const final = fusionar(estado.base[col] || [], limpiar(col, estado.datos[col]), remoto);
+    const r = await fetch(url, { method: "PUT", headers: cab, body: JSON.stringify({
+      message: mensaje, content: b64(JSON.stringify(final, null, 2) + "\n"), sha: estado.sha[col],
+    }) });
+    if ((r.status === 409 || r.status === 422) && intento < 3) { await new Promise((ok) => setTimeout(ok, 800)); continue; } // alguien guardó a la vez
+    if (!r.ok) throw new Error((await r.json()).message || r.status);
+    estado.sha[col] = (await r.json()).content.sha;
+    estado.datos[col] = final;
+    estado.base[col] = structuredClone(final);
+    if (col === estado.col) pintar();
+    return;
+  }
+  throw new Error("Otra persona estaba guardando a la vez. Vuelve a intentarlo.");
 }
 
 async function persistir(mensaje, col = estado.col) {
@@ -98,7 +122,7 @@ async function persistir(mensaje, col = estado.col) {
     avisar("Guardado ✓ (la web pública se actualiza en un minuto)");
   } catch (e) {
     // no se pierde nada: queda guardado en este aparato y se sube cuando funcione la clave
-    localStorage.setItem("bib-pendiente-" + col, JSON.stringify(estado.datos[col]));
+    localStorage.setItem("bib-pendiente-" + col, JSON.stringify({ base: estado.base[col], datos: estado.datos[col] }));
     avisar(explicarError(e.message), 12000);
   }
 }
@@ -1309,10 +1333,14 @@ modoEdicion();
     const p = localStorage.getItem("bib-pendiente-" + col);
     if (!p) continue;
     try {
-      const pend = limpiar(col, JSON.parse(p));
+      const crudo = JSON.parse(p);
+      const pend = limpiar(col, Array.isArray(crudo) ? crudo : crudo.datos);
       // si lo pendiente es igual a lo guardado, no hay nada que subir
       if (JSON.stringify(pend) === JSON.stringify(estado.datos[col])) localStorage.removeItem("bib-pendiente-" + col);
-      else estado.datos[col] = pend;
+      else {
+        if (!Array.isArray(crudo) && crudo.base) estado.base[col] = limpiar(col, crudo.base);
+        estado.datos[col] = pend;
+      }
     } catch { localStorage.removeItem("bib-pendiente-" + col); }
   }
   subirPendientes();
