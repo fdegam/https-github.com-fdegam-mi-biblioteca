@@ -420,7 +420,7 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 .tamano .ico.grande { width: 18px; height: 18px; }
 .tamano input { width: 120px; accent-color: #141414; margin: 0; }
 #lista.grid { padding-bottom: 96px; }
-@media (max-width: 699px) { body:has(.tamano:not([hidden])) .anadir { bottom: calc(80px + env(safe-area-inset-bottom)); } .tamano { bottom: calc(26px + env(safe-area-inset-bottom)); padding: 8px 12px; } .tamano input { width: 96px; } }
+@media (max-width: 699px) { .tamano { bottom: calc(26px + env(safe-area-inset-bottom)); padding: 8px 12px; } .tamano input { width: 96px; } }
 
 /* Estante: título y autor bajo el libro del centro; viajan con la portada al deslizar */
 .estante .leyenda {
@@ -530,3 +530,21 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 .pie-filtros { position: sticky; bottom: 0; padding-top: 8px; background: linear-gradient(rgba(255,255,255,0), #fff 30%); }
 .pie-filtros .primary { width: 100%; min-height: 48px; }
 @media (max-width: 699px) { .selectores { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .selectores label:first-child { grid-column: 1 / -1; } }
+
+/* Móvil: «Añadir» es un + redondo, a la misma altura y tamaño que la barra de abajo */
+@media (max-width: 699px) {
+  .tamano { bottom: calc(22px + env(safe-area-inset-bottom)); }
+  .anadir {
+    width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%;
+    display: grid; place-items: center; bottom: calc(22px + env(safe-area-inset-bottom));
+    box-shadow: 0 10px 24px -8px rgba(0,0,0,.45);
+  }
+  .anadir span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .anadir .ico { width: 24px; height: 24px; }
+  .anillo .rotulo { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 699px) {
+  .tamano > svg.ico { display: none; }
+  .tamano input { width: 76px; }
+}
+@media (max-width: 380px) { .tamano input { width: 60px; } }
