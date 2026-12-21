@@ -443,3 +443,31 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 .sep-tamano { width: 1px; height: 18px; background: #e2e2e0; }
 .tamano.solo-boton { padding: 4px; }
 .tamano.solo-boton > :not(.btn-vista) { display: none; }
+
+/* ---- Barra de abajo: una sola pieza negra, como el botón Añadir ---- */
+.tamano {
+  background: var(--tinta); color: #fff; box-shadow: 0 10px 24px -8px rgba(0,0,0,.45);
+  -webkit-backdrop-filter: none; backdrop-filter: none; padding: 5px 16px 5px 5px; gap: 12px;
+}
+.tamano.solo-boton { padding: 5px; }
+.btn-vista {
+  width: auto; height: 38px; padding: 0 14px 0 11px; gap: 7px; display: inline-flex; align-items: center;
+  border-radius: 99px; background: rgba(255,255,255,.12); color: #fff; font: 500 .85rem/1 inherit;
+  transition: background .2s var(--ease), transform .15s var(--ease);
+}
+.btn-vista:hover { background: rgba(255,255,255,.2); }
+.btn-vista:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.btn-vista .ico { width: 18px; height: 18px; }
+.tamano.solo-boton .btn-vista { background: transparent; }
+.sep-tamano { display: none; }
+.tamano .ico { color: rgba(255,255,255,.6); }
+.tamano input { accent-color: #fff; }
+.tamano input:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 4px; }
+
+/* Anillo en el móvil: el nombre del disco va encima de la barra, sin chocar con Añadir */
+@media (max-width: 699px) {
+  .anillo .rotulo { left: var(--margen); right: auto; max-width: calc(100% - 2 * var(--margen)); text-align: left;
+    bottom: calc(150px + env(safe-area-inset-bottom)); }
+  .anillo .rotulo b { font-size: 1.9rem; }
+}
+@media (min-width: 700px) { .anillo .rotulo { bottom: calc(84px + env(safe-area-inset-bottom)); } }
