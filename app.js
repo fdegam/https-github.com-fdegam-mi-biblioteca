@@ -17,7 +17,7 @@ const COLECCIONES = {
       ["genero", "Género"],
       ["saga", "Saga o colección (si es parte de una)", "ancho"],
       ["estado", "Estado", "", ["Pendiente", "Leyendo", "Leído"]],
-      ["ubicacion", "Espacio de la casa (salón, mi habitación…)", "ancho"],
+      ["ubicacion", "Espacio de la casa", "ancho"],
       ["portada", "Portada", "oculto"],
       ["notas", "Notas", "ancho", "textarea"],
     ],
@@ -269,6 +269,39 @@ $("#espacios").addEventListener("click", (e) => {
   estado.espacio = b.dataset.espacio;
   pintar();
 });
+// El espacio se elige de un desplegable con los que ya existen; «Nuevo espacio…» deja escribir uno
+function espaciosGuardados() {
+  const tienen = Object.values(estado.datos).flat().map((x) => (x.ubicacion || "").trim()).filter(Boolean);
+  const cuenta = {}; tienen.forEach((e) => (cuenta[e] = (cuenta[e] || 0) + 1));
+  return Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a] || a.localeCompare(b, "es"));
+}
+function ponerDesplegableEspacios(actual, editor) {
+  const viejo = $('#campos [name="ubicacion"]');
+  if (!viejo) return;
+  const lista = espaciosGuardados();
+  if (actual && !lista.includes(actual)) lista.unshift(actual);
+  const ideas = lista.length ? [] : ["Salón", "Mi habitación", "Despacho"];
+  const caja = document.createElement("div");
+  caja.className = "elegir-espacio";
+  caja.innerHTML = `<select name="ubicacion" ${editor ? "" : "disabled"}>
+      <option value="">Sin espacio</option>
+      ${[...lista, ...ideas].map((e) => `<option ${e === actual ? "selected" : ""}>${esc(e)}</option>`).join("")}
+      <option value="__nuevo">Nuevo espacio…</option>
+    </select>
+    <input name="ubicacion-nuevo" placeholder="Nombre del espacio, p. ej. Pasillo" hidden autocomplete="off">`;
+  viejo.replaceWith(caja);
+  const sel = caja.querySelector("select"), nuevo = caja.querySelector("input");
+  sel.onchange = () => {
+    nuevo.hidden = sel.value !== "__nuevo";
+    if (!nuevo.hidden) nuevo.focus(); // aquí sí: el usuario ha pedido escribir
+  };
+}
+// valor final del espacio, venga del desplegable o del campo «nuevo»
+function espacioElegido() {
+  const sel = $('#campos [name="ubicacion"]');
+  if (!sel) return "";
+  return sel.value === "__nuevo" ? ($('#campos [name="ubicacion-nuevo"]').value || "").trim() : sel.value;
+}
 function rellenarListaEspacios() {
   const tienen = [...new Set(Object.values(estado.datos).flat().map((x) => (x.ubicacion || "").trim()).filter(Boolean))];
   const ideas = ["Salón", "Mi habitación", "Despacho", "Pasillo", "Cuarto de invitados", "Trastero"];
@@ -393,9 +426,7 @@ function abrirFicha(item) {
     return `<label class="${cls}">${etq}${control}</label>`;
   }).join("");
   $("#campos").querySelectorAll("input,select,textarea").forEach((el) => (el.disabled = !editor));
-  rellenarListaEspacios();
-  const esp = $('#campos [name="ubicacion"]');
-  if (esp) { esp.setAttribute("list", "lista-espacios"); esp.autocomplete = "off"; }
+  ponerDesplegableEspacios(item?.ubicacion || "", editor);
   const esDeseo = item ? !!item.deseo : estado.deseos;
   if (esDeseo) $("#ficha-titulo").textContent = item ? (editor ? "Editar deseo" : item.titulo) : "Añadir a la lista de deseos";
   $("#btn-ya-lo-tengo").hidden = !(item && item.deseo && editor);
@@ -706,6 +737,7 @@ $("#form-ficha").onsubmit = async (e) => {
   delete datos[""];
   const item = {};
   for (const [k] of COLECCIONES[estado.colFicha || estado.col].campos) item[k] = (datos[k] ?? "").trim();
+  item.ubicacion = espacioElegido();
   if (!item.titulo) { avisar("Falta el título"); return; }
   const col = estado.colFicha || estado.col;
   const lista = estado.datos[col];
@@ -736,7 +768,7 @@ $("#btn-ya-lo-tengo").onclick = async () => {
   if (!x) return;
   delete x.deseo;
   x.anadido = new Date().toISOString().slice(0, 10);
-  const espacio = $('#campos [name="ubicacion"]')?.value.trim();
+  const espacio = espacioElegido();
   if (espacio) x.ubicacion = espacio;
   $("#dlg-ficha").close();
   pintar();

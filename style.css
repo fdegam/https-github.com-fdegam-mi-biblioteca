@@ -593,3 +593,6 @@ body.modo-deseos .busqueda, body.modo-deseos .btn-filtros:not(.con-filtros) { ba
   .toolbar .espacios { order: 3; flex: 1 0 100%; margin: 0; padding: 2px 0; }
 }
 body.modo-deseos .pie b { display: none; }
+
+.elegir-espacio { display: flex; flex-direction: column; gap: 8px; }
+.elegir-espacio select, .elegir-espacio input { width: 100%; }
