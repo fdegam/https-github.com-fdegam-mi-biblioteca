@@ -214,6 +214,136 @@ function abrirFicha(item) {
   $("#nota-portada").hidden = !editor;
   pintarPortada();
   $("#dlg-ficha").showModal();
+  mostrarInfoExtra(item);
+}
+
+// ---------- Más información al abrir un libro (resumen) o un disco (canciones y créditos) ----------
+const cacheInfo = new Map();
+async function mostrarInfoExtra(item) {
+  const caja = $("#info-extra");
+  caja.hidden = !item;
+  caja.innerHTML = "";
+  if (!item) return;
+  const col = estado.col, clave = col + ":" + item.id;
+  caja.innerHTML = `<p class="ayuda cargando">${col === "libros" ? "Buscando el resumen…" : "Buscando canciones y créditos…"}</p>`;
+  if (!cacheInfo.has(clave)) cacheInfo.set(clave, (col === "libros" ? infoLibro(item) : infoDisco(item)).catch(() => ""));
+  const html = await cacheInfo.get(clave);
+  if (estado.editando !== item) return; // ya se abrió otra ficha
+  caja.innerHTML = html || `<p class="ayuda">${col === "libros" ? "No he encontrado un resumen de este libro." : "No he encontrado los créditos de este disco."}</p>`;
+}
+
+const textoPlano = (h) => { const d = document.createElement("div"); d.innerHTML = String(h || "").replace(/<br\s*\/?>|<\/p>/gi, "\n"); return d.textContent.trim(); };
+const parrafos = (t) => t.split(/\n+/).filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join("");
+
+async function infoLibro(x) {
+  const isbn = String(x.isbn || "").replace(/[^0-9X]/gi, "");
+  let resumen = "", temas = [];
+  if (isbn) {
+    try {
+      const r = await (await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`)).json();
+      const v = r.items?.[0]?.volumeInfo;
+      if (v) { resumen = textoPlano(v.description); temas = v.categories || []; }
+    } catch {}
+    if (!resumen) try {
+      const ed = await (await fetch(`https://openlibrary.org/isbn/${isbn}.json`)).json();
+      const obra = ed.works?.[0]?.key;
+      if (obra) {
+        const w = await (await fetch(`https://openlibrary.org${obra}.json`)).json();
+        resumen = textoPlano(typeof w.description === "string" ? w.description : w.description?.value);
+        if (!temas.length) temas = (w.subjects || []).slice(0, 5);
+      }
+    } catch {}
+  }
+  if (!resumen && x.titulo) try {
+    const q = `intitle:${x.titulo}` + (x.autor ? ` inauthor:${x.autor.split(",")[0]}` : "");
+    const r = await (await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=5`)).json();
+    const v = (r.items || []).map((i) => i.volumeInfo).find((v) => v.description);
+    if (v) { resumen = textoPlano(v.description); temas = v.categories || []; }
+  } catch {}
+  let fuente = "";
+  if (!resumen && x.titulo) try {
+    // último recurso: Wikipedia en español, solo si el artículo menciona al autor
+    const q = encodeURIComponent(`${x.titulo} ${x.autor ? x.autor.split(",")[0] : ""} libro`);
+    const r = await (await fetch(`https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=3&format=json&origin=*`)).json();
+    for (const h of r.query?.search || []) {
+      const res = await (await fetch(`https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(h.title)}`)).json();
+      const ape = (x.autor || "").split(",")[0].trim().split(" ").pop()?.toLowerCase();
+      if (res.extract && res.type !== "disambiguation" && (!ape || res.extract.toLowerCase().includes(ape))) {
+        resumen = res.extract; fuente = res.content_urls?.desktop?.page || ""; break;
+      }
+    }
+  } catch {}
+  if (!resumen) return "";
+  return `<h3>Resumen</h3>${fuente ? `<p class="ayuda"><a href="${esc(fuente)}" target="_blank" rel="noopener">De Wikipedia</a></p>` : ""}<div class="resumen">${parrafos(resumen)}</div>` +
+    (temas.length ? `<p class="temas">${temas.map((t) => `<span>${esc(t)}</span>`).join("")}</p>` : "");
+}
+
+async function mbJSON(url) {
+  for (let i = 0; i < 6; i++) {
+    const r = await fetch(url).catch(() => null);
+    if (r?.ok) return r.json();
+    await new Promise((ok) => setTimeout(ok, 1000 + i * 800));
+  }
+  throw new Error("ocupado");
+}
+
+const ROLES = {
+  producer: "Producción", "co-producer": "Coproducción", engineer: "Ingeniería de sonido", "recording": "Grabación",
+  "audio": "Sonido", mix: "Mezcla", mastering: "Masterización", composer: "Música", lyricist: "Letra", writer: "Composición",
+  arranger: "Arreglos", orchestrator: "Orquestación", conductor: "Dirección", "vocal": "Voz", "instrument": "Músicos",
+  performer: "Intérpretes", "design/illustration": "Diseño", design: "Diseño", photography: "Fotografía", "art direction": "Dirección de arte",
+  illustration: "Ilustración", "graphic design": "Diseño gráfico", programming: "Programación", misc: "Otros",
+};
+
+async function infoDisco(x) {
+  let id = x.mbid;
+  if (!id) {
+    const cod = String(x.codigo || "").replace(/\D/g, "");
+    const q = cod.length >= 8
+      ? variantesCodigo(cod).map((v) => `barcode:${v}`).join(" OR ")
+      : `release:"${x.titulo}"` + (x.artista ? ` AND artist:"${x.artista}"` : "");
+    const r = await mbJSON(`https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(q)}&fmt=json&limit=5`);
+    const rel = (r.releases || []).find((v) => cod.length < 8 || sinCeros(v.barcode) === sinCeros(cod)) || (cod.length < 8 ? null : (r.releases || [])[0]);
+    id = rel?.id;
+  }
+  if (!id) return "";
+  const inc = "recordings+artist-credits+labels+artist-rels+recording-level-rels+work-rels+work-level-rels";
+  const d = await mbJSON(`https://musicbrainz.org/ws/2/release/${id}?inc=${inc}&fmt=json`);
+
+  // créditos: del disco, de cada grabación y de cada obra (compositores y letristas)
+  const creditos = new Map(), musicos = new Map();
+  const anota = (rels = []) => rels.filter((r) => r.artist).forEach((r) => {
+    if (r.type === "instrument" || r.type === "vocal") {
+      // músicos agrupados por persona: «Aaron Dessner (piano, guitarra)»
+      const que = r.attributes?.length ? r.attributes : [r.type === "vocal" ? "voz" : "instrumentos"];
+      if (!musicos.has(r.artist.name)) musicos.set(r.artist.name, new Set());
+      que.forEach((a) => musicos.get(r.artist.name).add(a === "lead vocals" ? "voz principal" : a === "background vocals" ? "coros" : a));
+      return;
+    }
+    const rol = ROLES[r.type];
+    if (!rol) return; // fuera derechos, editoriales y demás papeleo
+    if (!creditos.has(rol)) creditos.set(rol, new Set());
+    creditos.get(rol).add(r.artist.name);
+  });
+  anota(d.relations);
+  const pistas = [];
+  for (const m of d.media || []) for (const t of m.tracks || []) {
+    pistas.push({ lado: m.position, n: t.number, titulo: t.title, dur: t.length });
+    anota(t.recording?.relations);
+    for (const w of (t.recording?.relations || []).filter((r) => r.work)) anota(w.work.relations);
+  }
+  const ordenRoles = ["Música", "Letra", "Composición", "Producción", "Coproducción", "Intérpretes", "Músicos", "Arreglos", "Orquestación", "Dirección", "Grabación", "Ingeniería de sonido", "Sonido", "Mezcla", "Masterización", "Programación", "Dirección de arte", "Diseño", "Diseño gráfico", "Ilustración", "Fotografía", "Otros"];
+  if (musicos.size) creditos.set("Músicos", new Set([...musicos].map(([n, q]) => `${n} (${[...q].join(", ")})`)));
+  const mmss = (ms) => ms ? `${Math.floor(ms / 60000)}:${String(Math.round(ms / 1000) % 60).padStart(2, "0")}` : "";
+  const variosDiscos = (d.media || []).length > 1;
+  let html = "";
+  if (pistas.length) html += `<h3>Canciones</h3><ol class="pistas">${pistas.map((p) =>
+    `<li><span class="num">${variosDiscos && /^\d+$/.test(p.n) ? p.lado + "·" : ""}${esc(p.n)}</span><span>${esc(p.titulo)}</span><span class="dur">${mmss(p.dur)}</span></li>`).join("")}</ol>`;
+  if (creditos.size) html += `<h3>Créditos</h3><dl class="creditos">${[...creditos].sort((a, b) => ordenRoles.indexOf(a[0]) - ordenRoles.indexOf(b[0])).map(([rol, gente]) =>
+    `<dt>${esc(rol)}</dt><dd>${esc([...gente].join(rol === "Músicos" ? " · " : ", "))}</dd>`).join("")}</dl>`;
+  const sello = d["label-info"]?.[0];
+  if (sello?.label) html += `<p class="ayuda">${esc(sello.label.name)}${sello["catalog-number"] ? " · " + esc(sello["catalog-number"]) : ""}${d.date ? " · " + esc(d.date) : ""}${d.country ? " · " + esc(d.country) : ""}</p>`;
+  return html;
 }
 
 function rellenar(datos) {
@@ -520,6 +650,7 @@ async function buscarMusicBrainz(limpio) {
     formato: formatoMB(x.media?.[0]?.format),
     portada: `https://coverartarchive.org/release/${x.id}/front-500`,
     grupo: x["release-group"]?.id || "",
+    mbid: x.id,
     pais: x.country || "",
   }));
 }

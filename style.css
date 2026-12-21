@@ -388,3 +388,17 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 .anillo .canto.izq i, .anillo .canto.der i { opacity: .8; }
 .anillo .canto.sup, .anillo .canto.inf { background: var(--lomo, #222); filter: brightness(.85); }
 @media (min-width: 700px) { .anillo { --grosor: 14px; } .anillo .canto.izq, .anillo .canto.der { font-size: 9px; } }
+
+/* Más información en la ficha */
+.info-extra { margin: 4px 0 16px; }
+.info-extra h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); margin: 16px 0 8px; font-weight: 600; }
+.info-extra .resumen p { margin: 0 0 .7em; line-height: 1.55; font-size: .95rem; max-width: 65ch; }
+.info-extra .temas { display: flex; flex-wrap: wrap; gap: 6px; }
+.info-extra .temas span { font-size: .75rem; padding: 3px 10px; border-radius: 99px; background: #f2f2f0; }
+.info-extra .pistas { list-style: none; margin: 0; padding: 0; }
+.info-extra .pistas li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 8px; padding: 7px 0; border-bottom: 1px solid #eee; font-size: .92rem; }
+.info-extra .num, .info-extra .dur { color: var(--suave); font-variant-numeric: tabular-nums; }
+.info-extra .creditos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 16px; margin: 0; font-size: .9rem; }
+.info-extra .creditos dt { color: var(--suave); font-size: .78rem; margin-top: 8px; }
+.info-extra .creditos dd { margin: 0; line-height: 1.45; }
+@media (min-width: 700px) { .info-extra .creditos { grid-template-columns: 11em minmax(0, 1fr); } .info-extra .creditos dt { margin-top: 0; } }
