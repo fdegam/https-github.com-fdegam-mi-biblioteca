@@ -132,6 +132,22 @@ function texto(x) {
   return Object.values(x).join(" ").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
+// Deslizador para agrandar o achicar las portadas de la cuadrícula (se recuerda por sección)
+function ajustarTamano() {
+  const caja = $("#tamano"), rango = $("#rango-tamano"), lista = $("#lista");
+  const enGrid = estado.vista !== "estante" && estado.vista !== "anillo";
+  caja.hidden = !enGrid;
+  const guardado = +localStorage.getItem("bib-tam-" + estado.col);
+  const porDefecto = Math.round(Math.min(230, (innerWidth - 50) / 2));
+  rango.value = guardado || porDefecto;
+  if (enGrid && guardado) lista.style.setProperty("--col", guardado + "px");
+  else lista.style.removeProperty("--col");
+}
+$("#rango-tamano").addEventListener("input", (e) => {
+  $("#lista").style.setProperty("--col", e.target.value + "px");
+  localStorage.setItem("bib-tam-" + estado.col, e.target.value);
+});
+
 function pintar() {
   const def = COLECCIONES[estado.col];
   const q = $("#buscar").value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
@@ -165,6 +181,7 @@ function pintar() {
     lista.append(b);
   }
   if (estado.vista === "estante") requestAnimationFrame(girarEstante);
+  ajustarTamano();
   $("#vacio").hidden = items.length > 0;
   for (const c of Object.keys(COLECCIONES)) $("#n-" + c).textContent = estado.datos[c].length;
 }

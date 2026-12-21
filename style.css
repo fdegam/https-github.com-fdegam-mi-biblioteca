@@ -406,3 +406,18 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 .resultados button small { color: var(--suave); }
 #dlg-ficha:not(.discos-ficha) .resultados img { height: 56px; }
 .resultados { max-height: 50vh; overflow-y: auto; }
+
+/* Deslizador de tamaño, abajo en el centro */
+#lista.grid[style*="--col"] { grid-template-columns: repeat(auto-fill, minmax(min(var(--col), 100%), 1fr)); }
+.tamano {
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5;
+  display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 99px;
+  background: rgba(255,255,255,.85); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: 0 2px 14px rgba(0,0,0,.1);
+}
+.tamano[hidden] { display: none; }
+.tamano .ico { width: 14px; height: 14px; color: var(--suave); flex: none; }
+.tamano .ico.grande { width: 18px; height: 18px; }
+.tamano input { width: 120px; accent-color: #141414; margin: 0; }
+#lista.grid { padding-bottom: 96px; }
+@media (max-width: 699px) { body:has(.tamano:not([hidden])) .anadir { bottom: calc(80px + env(safe-area-inset-bottom)); } .tamano { bottom: calc(26px + env(safe-area-inset-bottom)); padding: 8px 12px; } .tamano input { width: 96px; } }
