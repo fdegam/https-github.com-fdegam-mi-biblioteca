@@ -578,11 +578,12 @@
     "paginas": "",
     "genero": "",
     "estado": "Pendiente",
-    "ubicacion": "",
+    "ubicacion": "Carlos (Getafe)",
     "portada": "https://covers.openlibrary.org/b/isbn/9788427220287-L.jpg",
     "notas": "",
     "id": "l-mxxo0fal",
-    "anadido": "2026-12-21"
+    "anadido": "2026-12-21",
+    "saga": ""
   },
   {
     "titulo": "Case Study Houses",
