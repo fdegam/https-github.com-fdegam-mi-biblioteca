@@ -313,5 +313,20 @@
     "notas": "",
     "id": "l-mxxnrzyb",
     "anadido": "2026-12-21"
+  },
+  {
+    "titulo": "Marina",
+    "autor": "Carlos Ruiz Zafón",
+    "editorial": "Planeta",
+    "anio": "2012",
+    "isbn": "9788408004349",
+    "paginas": "290",
+    "genero": "",
+    "estado": "Pendiente",
+    "ubicacion": "",
+    "portada": "https://covers.openlibrary.org/b/isbn/9788408004349-L.jpg",
+    "notas": "",
+    "id": "l-mxxnsh96",
+    "anadido": "2026-12-21"
   }
 ]
