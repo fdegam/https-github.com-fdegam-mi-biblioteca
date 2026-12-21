@@ -402,3 +402,7 @@ dialog label select { border-radius: 12px; min-height: var(--toque); }
 .info-extra .creditos dt { color: var(--suave); font-size: .78rem; margin-top: 8px; }
 .info-extra .creditos dd { margin: 0; line-height: 1.45; }
 @media (min-width: 700px) { .info-extra .creditos { grid-template-columns: 11em minmax(0, 1fr); } .info-extra .creditos dt { margin-top: 0; } }
+.resultados .sin-img { width: 40px; height: 56px; border-radius: 4px; background: #f0efec; flex: none; }
+.resultados button small { color: var(--suave); }
+#dlg-ficha:not(.discos-ficha) .resultados img { height: 56px; }
+.resultados { max-height: 50vh; overflow-y: auto; }

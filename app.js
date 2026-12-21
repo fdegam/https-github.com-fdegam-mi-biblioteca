@@ -5,7 +5,7 @@ const COLECCIONES = {
   libros: {
     archivo: "data/libros.json",
     nombre: "libro",
-    etiquetaCodigo: "ISBN (escríbelo o escanéalo)",
+    etiquetaCodigo: "ISBN, o título (y año) si no tiene código",
     extra: { campo: "estado", todos: "Cualquier estado", opciones: ["Pendiente", "Leyendo", "Leído"] },
     campos: [
       ["titulo", "Título", "ancho"],
@@ -190,7 +190,7 @@ function abrirFicha(item) {
   $("#ficha-titulo").textContent = item ? "Editar " + def.nombre : "Añadir " + def.nombre;
   $("#lbl-codigo").textContent = def.etiquetaCodigo;
   $("#codigo").value = "";
-  $("#codigo").inputMode = estado.col === "libros" ? "numeric" : "text";
+  $("#codigo").inputMode = "text";
   $("#estado-busqueda").textContent = "";
   $("#resultados").innerHTML = "";
   const editor = !!cfg.token;
@@ -669,6 +669,9 @@ async function buscar() {
   msg.textContent = "Buscando…";
   $("#resultados").innerHTML = "";
   try {
+    if (estado.col === "libros" && /[a-záéíóúñü]/i.test(v.replace(/\b(isbn|x)\b/gi, ""))) {
+      return buscarEdicionesLibro(v);
+    }
     if (estado.col === "libros") {
       const limpio = v.replace(/[^0-9Xx]/g, "");
       if (/^\d{12,13}$/.test(limpio) && !/^97[89]/.test(limpio)) {
@@ -738,6 +741,83 @@ async function buscar() {
     const r = $("#reintentar"); if (r) r.onclick = buscar;
   }
 }
+// ---------- Libros sin código: buscar por título (y año) y elegir la edición ----------
+const IDIOMAS = { spa: "español", eng: "inglés", cat: "catalán", fre: "francés", ger: "alemán", ita: "italiano", por: "portugués", glg: "gallego", baq: "euskera" };
+async function jsonReintento(url, veces = 3) {
+  for (let i = 0; i < veces; i++) {
+    try { const r = await fetch(url); if (r.ok) return await r.json(); } catch {}
+    await new Promise((ok) => setTimeout(ok, 700 * (i + 1)));
+  }
+  return {};
+}
+async function buscarEdicionesLibro(texto) {
+  const msg = $("#estado-busqueda");
+  const anio = (texto.match(/\b(1[4-9]\d\d|20\d\d)\b/) || [])[1];
+  const titulo = texto.replace(/\b(1[4-9]\d\d|20\d\d)\b/, "").trim();
+  msg.textContent = "Buscando ediciones…";
+  const ediciones = [];
+  const anioDe = (t) => (String(t || "").match(/\d{4}/) || [""])[0];
+
+  // Open Library: las obras que coinciden y TODAS sus ediciones (también las antiguas sin ISBN)
+  const ol = (async () => {
+    const r = await jsonReintento(`https://openlibrary.org/search.json?q=${encodeURIComponent(titulo)}&fields=key,title,author_name&limit=3`);
+    await Promise.all((r.docs || []).map(async (w) => {
+      const e = await jsonReintento(`https://openlibrary.org${w.key}/editions.json?limit=100`);
+      for (const x of e.entries || []) ediciones.push({
+        titulo: x.title || w.title, autor: (w.author_name || []).join(", "),
+        editorial: (x.publishers || [])[0] || "", anio: anioDe(x.publish_date),
+        paginas: x.number_of_pages || "", isbn: (x.isbn_13 || x.isbn_10 || [])[0] || "",
+        idioma: IDIOMAS[(x.languages?.[0]?.key || "").split("/").pop()] || "",
+        portada: x.covers?.[0] > 0 ? `https://covers.openlibrary.org/b/id/${x.covers[0]}-M.jpg` : "",
+      });
+    }));
+  })().catch(() => {});
+  // Google Books: cada resultado ya es una edición concreta
+  const gb = (async () => {
+    const r = await (await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent("intitle:" + titulo)}&maxResults=30&printType=books`)).json();
+    for (const i of r.items || []) {
+      const v = i.volumeInfo;
+      ediciones.push({
+        titulo: v.title + (v.subtitle ? ": " + v.subtitle : ""), autor: (v.authors || []).join(", "),
+        editorial: v.publisher || "", anio: anioDe(v.publishedDate), paginas: v.pageCount || "",
+        isbn: (v.industryIdentifiers || []).find((x) => x.type === "ISBN_13")?.identifier || "",
+        idioma: { es: "español", en: "inglés", ca: "catalán", fr: "francés" }[v.language] || "",
+        portada: (v.imageLinks?.thumbnail || "").replace("http://", "https://"),
+      });
+    }
+  })().catch(() => {});
+  await Promise.all([ol, gb]);
+
+  // quitar repetidas, filtrar por año si se escribió, y poner primero las ediciones en español
+  const vistas = new Set();
+  let lista = ediciones.filter((e) => {
+    const k = (e.isbn || [e.titulo, e.editorial, e.anio].join("|")).toLowerCase();
+    if (vistas.has(k)) return false; vistas.add(k); return true;
+  });
+  if (anio) {
+    const cerca = lista.filter((e) => e.anio && Math.abs(e.anio - anio) <= 1);
+    if (cerca.length) lista = cerca;
+  }
+  lista.sort((a, b) => (b.idioma === "español") - (a.idioma === "español") || (a.anio || 9999) - (b.anio || 9999));
+  lista = lista.slice(0, 40);
+  if (!lista.length) { msg.textContent = "No he encontrado ediciones. Prueba con otro título, o rellénalo a mano abajo."; return; }
+  msg.textContent = `${lista.length} ediciones${anio ? " de " + anio + " o cerca" : ""}. Elige la tuya:`;
+  const caja = $("#resultados");
+  for (const d of lista) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = `${d.portada ? `<img src="${esc(d.portada)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=sin-img></span>'">` : `<span class="sin-img"></span>`}
+      <span><b>${esc(d.titulo)}</b><br><small>${esc([d.autor, d.editorial, d.anio, d.idioma].filter(Boolean).join(" · "))}</small></span>`;
+    b.onclick = () => {
+      caja.innerHTML = "";
+      rellenar(d);
+      avisoPortada(d);
+      msg.textContent = d.portada ? `Listo: ${d.titulo} (${d.anio || "sin año"}). Pulsa Guardar.` : "Edición elegida. No tiene portada en internet: pon una foto de la tuya.";
+    };
+    caja.append(b);
+  }
+}
+
 $("#btn-buscar-codigo").onclick = buscar;
 $("#codigo").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); buscar(); } });
 
