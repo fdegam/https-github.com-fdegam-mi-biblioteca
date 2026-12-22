@@ -503,13 +503,14 @@
     "isbn": "9788408178347",
     "paginas": "365",
     "genero": "",
-    "estado": "Pendiente",
-    "ubicacion": "",
+    "estado": "Leído",
+    "ubicacion": "Carlos (Getafe)",
     "portada": "https://covers.openlibrary.org/b/isbn/9788408178347-L.jpg",
     "notas": "",
     "id": "l-mxxnwvnb",
     "anadido": "2026-12-21",
-    "info": "<h3>Argumento</h3><p class=\"ayuda\"><a href=\"https://es.wikipedia.org/wiki/Cara_Delevingne\" target=\"_blank\" rel=\"noopener\">De Wikipedia</a></p><div class=\"resumen\"><p>Cara Jocelyn Delevingne es una modelo, actriz y cantautora británica. Ganó el premio a la Modelo del Año en los Premios de la Moda británica, en 2012 y 2014. Inició su carrera en la actuación en la película Anna Karenina (2012); en 2015 protagonizó la película Ciudades de papel, y en 2016 fue la Encantadora, una de las protagonistas de la película Escuadrón suicida de DC Comics.</p></div>"
+    "info": "<h3>Argumento</h3><p class=\"ayuda\"><a href=\"https://es.wikipedia.org/wiki/Cara_Delevingne\" target=\"_blank\" rel=\"noopener\">De Wikipedia</a></p><div class=\"resumen\"><p>Cara Jocelyn Delevingne es una modelo, actriz y cantautora británica. Ganó el premio a la Modelo del Año en los Premios de la Moda británica, en 2012 y 2014. Inició su carrera en la actuación en la película Anna Karenina (2012); en 2015 protagonizó la película Ciudades de papel, y en 2016 fue la Encantadora, una de las protagonistas de la película Escuadrón suicida de DC Comics.</p></div>",
+    "saga": ""
   },
   {
     "titulo": "The Seven Husbands of Evelyn Hugo",
