@@ -596,3 +596,28 @@ body.modo-deseos .pie b { display: none; }
 
 .elegir-espacio { display: flex; flex-direction: column; gap: 8px; }
 .elegir-espacio select, .elegir-espacio input { width: 100%; }
+
+/* ---- Ficha: cabecera con lápiz y cerrar ---- */
+.cab-ficha { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.cab-ficha h2 { flex: 1; margin: 0; }
+#btn-editar .ico, #btn-cerrar-ficha .ico { width: 20px; height: 20px; }
+#btn-editar { background: var(--gris); }
+/* ---- Vista de lectura ---- */
+#dlg-ficha.modo-lectura .buscador, #dlg-ficha.modo-lectura .portada-ficha, #dlg-ficha.modo-lectura #campos,
+#dlg-ficha.modo-lectura #btn-borrar, #dlg-ficha.modo-lectura #btn-guardar, #dlg-ficha.modo-lectura #btn-cancelar { display: none !important; }
+#dlg-ficha:not(.modo-lectura) #info-extra { display: none; }
+#dlg-ficha.modo-lectura .cab-ficha h2 { font-size: .95rem; font-weight: 500; color: var(--suave); }
+.lectura { text-align: center; padding: 4px 0 6px; }
+.lectura-portada { display: flex; justify-content: center; margin: 4px 0 18px; }
+.lectura-portada .portada { width: min(56vw, 220px); max-width: none; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; box-shadow: 0 24px 40px -18px rgba(0,0,0,.45); }
+#dlg-ficha.discos-ficha .lectura-portada .portada { width: min(70vw, 280px); aspect-ratio: 1; border-radius: 3px; }
+.lectura-titulo { margin: 0; font-size: 1.45rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; text-wrap: balance; }
+.lectura-autor { margin: 6px 0 0; font-size: 1rem; color: var(--suave); }
+.lectura-datos { margin: 4px 0 0; font-size: .85rem; color: var(--suave); }
+.lectura-datos:empty { display: none; }
+.lectura-chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
+.lectura-chips span { font-size: .8rem; padding: 4px 12px; border-radius: 99px; background: var(--gris); }
+.lectura-notas { margin: 14px auto 0; max-width: 46ch; font-size: .92rem; line-height: 1.5; white-space: pre-line; }
+#dlg-ficha.modo-lectura .info-extra { text-align: left; border-top: 1px solid #ececea; margin-top: 18px; padding-top: 2px; }
+#dlg-ficha.modo-lectura .acciones { justify-content: center; }
+#dlg-ficha.modo-lectura .acciones:not(:has(#btn-ya-lo-tengo:not([hidden]))) { display: none; }

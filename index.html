@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=37">
+  <link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
   <header class="top">
@@ -56,7 +56,12 @@
   <!-- Ficha / formulario -->
   <dialog id="dlg-ficha">
     <form id="form-ficha" method="dialog">
-      <h2 id="ficha-titulo" tabindex="-1" autofocus>Añadir</h2>
+      <div class="cab-ficha">
+        <h2 id="ficha-titulo" tabindex="-1" autofocus>Añadir</h2>
+        <button type="button" id="btn-editar" class="icon-btn" aria-label="Editar" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg></button>
+        <button type="button" id="btn-cerrar-ficha" class="icon-btn" aria-label="Cerrar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div id="lectura" class="lectura" hidden></div>
 
       <div class="buscador">
         <label id="lbl-codigo">ISBN o código de barras</label>
@@ -113,7 +118,7 @@
   <!-- Ajustes -->
   <dialog id="dlg-ajustes">
     <form method="dialog" id="form-ajustes">
-      <h2>Ajustes <small class="ayuda">versión 37</small></h2>
+      <h2>Ajustes <small class="ayuda">versión 38</small></h2>
       <p class="ayuda">Para guardar cambios directamente en GitHub, pega aquí un
         <b>token de acceso</b> con permiso de escritura en este repositorio. Se guarda
         solo en este navegador. Sin token, la web funciona igual en modo lectura y puedes
@@ -130,7 +135,7 @@
   </dialog>
 
   <div id="aviso" class="aviso" hidden></div>
-  <script src="app.js?v=37"></script>
+  <script src="app.js?v=38"></script>
 <datalist id="lista-espacios"></datalist>
 </body>
 </html>

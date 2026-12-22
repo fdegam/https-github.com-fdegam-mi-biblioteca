@@ -435,12 +435,39 @@ function abrirFicha(item) {
   $("#btn-portada").hidden = !editor;
   $("#nota-portada").hidden = !editor;
   pintarPortada();
+  modoLectura(!!item);
   $("#dlg-ficha").showModal();
   // que no salte el teclado: el foco va al título, no a la casilla de escribir
   if (document.activeElement?.matches("input, textarea")) document.activeElement.blur();
   $("#ficha-titulo").focus({ preventScroll: true });
   mostrarInfoExtra(item);
 }
+
+// ---------- Vista de lectura: al abrir un elemento se ve, no se edita (el lápiz pasa a editar) ----------
+function modoLectura(si) {
+  const dlg = $("#dlg-ficha"), x = estado.editando, col = estado.colFicha || estado.col, def = COLECCIONES[col];
+  dlg.classList.toggle("modo-lectura", si);
+  $("#lectura").hidden = !si;
+  $("#btn-editar").hidden = !si || !cfg.token;
+  if (!si || !x) {
+    if (x) $("#ficha-titulo").textContent = "Editar " + def.nombre;
+    return;
+  }
+  $("#ficha-titulo").textContent = x.deseo ? "En tu lista de deseos" : (col === "libros" ? "Libro" : "Disco");
+  const datos = col === "libros"
+    ? [x.editorial, x.anio, x.paginas && x.paginas + " páginas"]
+    : [x.sello, x.anio, x.formato];
+  const lugar = [x.ubicacion && `En ${x.ubicacion}`, sagaDe(x) && `Saga: ${sagaDe(x)}`, col === "libros" && x.estado].filter(Boolean);
+  $("#lectura").innerHTML = `
+    <div class="lectura-portada">${portadaHTML(x)}</div>
+    <h3 class="lectura-titulo">${esc(x.titulo)}</h3>
+    <p class="lectura-autor">${esc(def.autor(x) || "")}</p>
+    <p class="lectura-datos">${datos.filter(Boolean).map(esc).join(", ")}</p>
+    ${lugar.length ? `<p class="lectura-chips">${lugar.map((t) => `<span>${esc(t)}</span>`).join("")}</p>` : ""}
+    ${x.notas ? `<p class="lectura-notas">${esc(x.notas)}</p>` : ""}`;
+}
+$("#btn-editar").onclick = () => { modoLectura(false); $("#dlg-ficha").scrollTop = 0; };
+$("#btn-cerrar-ficha").onclick = () => { detenerCamara(); $("#dlg-ficha").close(); };
 
 // ---------- Más información al abrir un libro (resumen) o un disco (canciones y créditos) ----------
 const cacheInfo = new Map();
@@ -520,7 +547,7 @@ async function infoLibro(x) {
     }
   } catch {}
   if (!resumen) return "";
-  return `<h3>Resumen</h3>${fuente ? `<p class="ayuda"><a href="${esc(fuente)}" target="_blank" rel="noopener">De Wikipedia</a></p>` : ""}<div class="resumen">${parrafos(resumen)}</div>` +
+  return `<h3>Argumento</h3>${fuente ? `<p class="ayuda"><a href="${esc(fuente)}" target="_blank" rel="noopener">De Wikipedia</a></p>` : ""}<div class="resumen">${parrafos(resumen)}</div>` +
     (temas.length ? `<p class="temas">${temas.map((t) => `<span>${esc(t)}</span>`).join("")}</p>` : "");
 }
 
