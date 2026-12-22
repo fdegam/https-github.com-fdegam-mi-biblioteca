@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=52">
+  <link rel="stylesheet" href="style.css?v=53">
 </head>
 <body>
   <header class="top">
@@ -117,13 +117,14 @@
   <!-- Ajustes -->
   <dialog id="dlg-ajustes">
     <form method="dialog" id="form-ajustes">
-      <h2>Ajustes <small class="ayuda">versión 52</small></h2>
+      <h2>Ajustes <small class="ayuda">versión 53</small></h2>
       <p class="ayuda">Para guardar cambios directamente en GitHub, pega aquí un
         <b>token de acceso</b> con permiso de escritura en este repositorio. Se guarda
         solo en este navegador. Sin token, la web funciona igual en modo lectura y puedes
         descargar los datos.</p>
       <label>Usuario / repositorio <input id="cfg-repo" placeholder="usuario/repositorio"></label>
       <label>Token de GitHub <input id="cfg-token" type="password" autocomplete="off"></label>
+      <label class="casilla"><input type="checkbox" id="cfg-lector"> Uso un lector de códigos en este aparato</label>
       <div class="acciones">
         <button type="button" id="btn-descargar">Descargar datos</button>
         <span class="sep"></span>
@@ -134,7 +135,7 @@
   </dialog>
 
   <div id="aviso" class="aviso" hidden></div>
-  <script src="app.js?v=52"></script>
+  <script src="app.js?v=53"></script>
 <datalist id="lista-espacios"></datalist>
 </body>
 </html>

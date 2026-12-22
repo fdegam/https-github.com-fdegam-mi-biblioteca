@@ -666,3 +666,6 @@ body.modo-deseos .pie b { display: none; }
 .campo-estrellas button:active { transform: scale(.85); }
 .campo-estrellas button:focus-visible { outline: 2px solid var(--tinta); outline-offset: -4px; border-radius: 12px; }
 .campo-estrellas svg { width: 28px; height: 28px; }
+
+dialog label.casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: .95rem; color: var(--tinta); cursor: pointer; }
+dialog label.casilla input { width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; flex: none; accent-color: var(--tinta); }

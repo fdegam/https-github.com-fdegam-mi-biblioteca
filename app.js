@@ -1451,12 +1451,14 @@ $("#foto").onchange = async (e) => {
 $("#btn-ajustes").onclick = () => {
   $("#cfg-repo").value = cfg.repo;
   $("#cfg-token").value = cfg.token;
+  $("#cfg-lector").checked = usaLector();
   $("#dlg-ajustes").showModal();
 };
 $("#form-ajustes").onsubmit = (e) => {
   if (e.submitter?.value !== "ok") return;
   localStorage.setItem("bib-repo", $("#cfg-repo").value.trim());
   localStorage.setItem("bib-token", $("#cfg-token").value.trim());
+  localStorage.setItem("bib-lector", $("#cfg-lector").checked ? "1" : "");
   modoEdicion();
   avisar("Ajustes guardados");
   subirPendientes();
@@ -1492,11 +1494,78 @@ $("#btn-anadir").onclick = () => {
   prepararPitido(); // el sonido hay que «desbloquearlo» con un toque, sobre todo en iPhone/iPad
   abrirFicha(null);
   // al añadir, la cámara se abre sola para escanear
+  if (usaLector()) { $("#estado-busqueda").textContent = "Dispara con el lector al código de barras."; return; }
   if (cfg.token && navigator.mediaDevices?.getUserMedia) escanear().catch((e) => {
     detenerCamara();
     $("#estado-busqueda").textContent = "No se pudo abrir la cámara. Pulsa Escanear, usa «Leer foto» o escribe el título.";
   });
 };
+
+// ---------- Lector de códigos USB / Bluetooth ----------
+// El aparato «teclea» el código a toda velocidad (y casi siempre Intro). Se reconoce por la rapidez,
+// esté donde esté el cursor; así basta con apuntar y disparar.
+const usaLector = () => localStorage.getItem("bib-lector") === "1";
+const lector = { digitos: "", ultima: 0, reloj: 0, campo: null, antes: "", tragarIntro: 0, ocupado: false };
+const HUECO_LECTOR = 90; // ms entre teclas: nadie teclea 8 o más cifras seguidas así de rápido
+// los códigos de libro traen a veces 2 o 5 cifras de más (el precio)
+const recortarCodigo = (c) => (codigoValido(c) ? c : c.length > 13 && codigoValido(c.slice(0, 13)) ? c.slice(0, 13) : "");
+function terminarRafaga() {
+  clearTimeout(lector.reloj);
+  const codigo = recortarCodigo(lector.digitos), larga = lector.digitos.length >= 8;
+  lector.digitos = "";
+  if (!larga || $("#dlg-ajustes").open) return false;
+  // lo que ha «tecleado» en una casilla cualquiera se deshace
+  if (lector.campo) { lector.campo.value = lector.antes; lector.campo.dispatchEvent(new Event("input", { bubbles: true })); }
+  lector.tragarIntro = performance.now() + 400;
+  if (codigo) leidoConLector(codigo);
+  else if ($("#dlg-ficha").open) $("#estado-busqueda").textContent = "No se ha leído bien. Dispara otra vez.";
+  else avisar("No se ha leído bien. Dispara otra vez.");
+  return true;
+}
+addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const ahora = performance.now();
+  // por la posición de la tecla: así da igual el idioma del teclado
+  const cifra = (/^(?:Digit|Numpad)(\d)$/.exec(e.code) || /^(\d)$/.exec(e.key) || [])[1];
+  if (cifra !== undefined && !e.repeat) {
+    if (!lector.digitos || ahora - lector.ultima > HUECO_LECTOR) {
+      const c = document.activeElement;
+      lector.digitos = "";
+      lector.campo = c?.matches?.("input:not([type=range]):not([type=checkbox]), textarea") ? c : null;
+      lector.antes = lector.campo?.value ?? "";
+    }
+    lector.digitos += cifra;
+    lector.ultima = ahora;
+    clearTimeout(lector.reloj);
+    lector.reloj = setTimeout(terminarRafaga, 150); // por si el lector no manda Intro
+  } else if (e.key === "Enter" || e.key === "Tab") {
+    const rapido = ahora - lector.ultima <= HUECO_LECTOR && lector.digitos.length >= 8;
+    if ((rapido && terminarRafaga()) || ahora < lector.tragarIntro) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }
+}, true);
+async function leidoConLector(codigo) {
+  if (!cfg.token) { avisar("Para añadir desde este aparato falta la clave de GitHub, en ⚙️ Ajustes."); return; }
+  localStorage.setItem("bib-lector", "1");
+  const dlg = $("#dlg-ficha"), msg = $("#estado-busqueda");
+  const editando = dlg.open && estado.editando && !dlg.classList.contains("modo-lectura");
+  if (editando) { alert("Guarda o cancela los cambios antes de escanear otro."); return; }
+  if (dlg.open && !estado.editando) {
+    if ($('#campos [name="titulo"]').value.trim()) { msg.textContent = "Guarda este antes de escanear el siguiente."; msg.scrollIntoView({ block: "center" }); return; }
+  }
+  if (lector.ocupado) { if (dlg.open) msg.textContent = "Espera un momento, sigo buscando el anterior…"; else avisar("Espera un momento, sigo buscando el anterior…"); return; }
+  document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  const col = /^97[89]/.test(codigo) && codigo.length === 13 ? "libros" : "discos";
+  if (estado.col !== col) document.querySelector(`.tab[data-col="${col}"]`).click();
+  const campo = col === "libros" ? "isbn" : "codigo";
+  const repetido = enModo(col).find((x) => sinCeros(x[campo]) === sinCeros(codigo));
+  if (repetido) { abrirFicha(repetido); $("#ficha-titulo").textContent = estado.deseos ? "Ya está en tu lista" : "Este ya lo tienes"; return; }
+  abrirFicha(null);
+  $("#codigo").value = codigo;
+  lector.ocupado = true;
+  try { await buscar(); } finally { lector.ocupado = false; }
+  // con el libro encontrado, Intro o espacio ya guardan
+  if (dlg.open && !estado.editando && $('#campos [name="titulo"]').value.trim()) $("#btn-guardar").focus({ preventScroll: true });
+}
 
 // ---------- Vista anillo 3D (discos) ----------
 const anillo = { giro: 0, vel: 0, items: [], radio: 300, paso: 10, arrastre: null, movido: 0, raf: 0 };
