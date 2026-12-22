@@ -1599,8 +1599,7 @@ function pintarBotonVista() {
   const b = $("#btn-vista"), especial = estado.col === "discos" ? "anillo" : "estante";
   const enGrid = estado.vista !== especial;
   // el icono enseña la vista a la que vas a pasar
-  const nombre = enGrid ? (especial === "anillo" ? "Anillo" : "Estantería") : "Cuadrícula";
-  b.innerHTML = (enGrid ? (especial === "anillo" ? ICONO_ANILLO : ICONO_ESTANTE) : ICONO_GRID) + `<span>${nombre}</span>`;
+  b.innerHTML = enGrid ? (especial === "anillo" ? ICONO_ANILLO : ICONO_ESTANTE) : ICONO_GRID;
   b.setAttribute("aria-label", enGrid ? (especial === "anillo" ? "Ver como anillo 3D" : "Ver como estantería") : "Ver como cuadrícula");
 }
 const ICONO_GRID = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';

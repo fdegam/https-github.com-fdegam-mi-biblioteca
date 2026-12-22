@@ -629,3 +629,10 @@ body.modo-deseos .pie b { display: none; }
 .titulo-espacio .ico { width: 22px; height: 22px; }
 /* sin recuadro: solo el elegido lleva fondo */
 .espacio, .espacio.activo { border-color: transparent; }
+
+/* botón de vista: solo icono, redondo */
+.btn-vista { width: 44px; min-width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+.btn-vista .ico { width: 21px; height: 21px; }
+.tamano, .tamano.solo-boton { padding-top: 2px; padding-bottom: 2px; padding-left: 2px; }
+.tamano.solo-boton { padding-right: 2px; }
+.btn-vista .ico { color: #fff; stroke: #fff; opacity: 1; }
