@@ -64,21 +64,47 @@ function limpiar(col, lista) {
   return (Array.isArray(lista) ? lista : []).filter((x) => x && String(x.id || "").startsWith(PREFIJO[col]));
 }
 async function cargar(col) {
-  const r = await fetch(COLECCIONES[col].archivo + "?t=" + Date.now());
-  estado.datos[col] = limpiar(col, r.ok ? await r.json() : []);
+  const datos = await leerDeGitHub(col).catch(() => null) ?? await leerPublicado(col);
+  estado.datos[col] = limpiar(col, datos);
   estado.base[col] = structuredClone(estado.datos[col]);
+}
+// Directo del repositorio: lo recién guardado se ve al momento (la copia publicada tarda minutos)
+async function leerDeGitHub(col) {
+  if (!cfg.repo) return null;
+  const cab = { Accept: "application/vnd.github.raw+json" };
+  if (cfg.token) cab.Authorization = `Bearer ${cfg.token}`;
+  const r = await fetch(`https://api.github.com/repos/${cfg.repo}/contents/${COLECCIONES[col].archivo}?t=${Date.now()}`,
+    { headers: cab, cache: "no-store", signal: AbortSignal.timeout?.(6000) });
+  const j = r.ok ? await r.json() : null;
+  return Array.isArray(j) ? j : null;
+}
+async function leerPublicado(col) {
+  const r = await fetch(COLECCIONES[col].archivo + "?t=" + Date.now()).catch(() => null);
+  return r?.ok ? r.json() : [];
 }
 
 // Junta mis cambios con lo que haya en GitHub (otro aparato pudo guardar entre medias):
-// solo se aplica lo que YO añadí, cambié o borré respecto a lo que cargué; lo demás se respeta.
+// solo se aplica, dato a dato, lo que YO añadí, cambié o borré respecto a lo que cargué; lo demás se respeta.
+const igualDato = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function fusionar(base, mio, remoto) {
   const porId = (l) => new Map(l.map((x) => [x.id, x]));
   const B = porId(base), M = porId(mio), R = porId(remoto);
-  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  for (const [id, x] of M) if (!B.has(id) || !igual(B.get(id), x)) R.set(id, x); // añadidos y cambiados
-  for (const id of B.keys()) if (!M.has(id)) R.delete(id);                         // borrados
+  for (const [id, x] of M) {
+    const antes = B.get(id), alli = R.get(id);
+    if (antes && igualDato(antes, x)) continue;                 // no lo he tocado
+    if (!antes || !alli) { R.set(id, structuredClone(x)); continue; }
+    const junto = { ...alli };
+    for (const k of new Set([...Object.keys(antes), ...Object.keys(x)])) {
+      if (igualDato(antes[k], x[k])) continue;
+      if (x[k] === undefined) delete junto[k]; else junto[k] = x[k];
+    }
+    R.set(id, junto);
+  }
+  for (const id of B.keys()) if (!M.has(id)) R.delete(id);      // borrados
   return [...R.values()];
 }
+// La versión viva de un elemento: al guardar, la lista se renueva y una ficha abierta puede tener una copia vieja
+const vivo = (col, x) => estado.datos[col].find((y) => y.id === x?.id);
 const desdeB64 = (t) => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
 
 function b64(texto) {
@@ -95,16 +121,22 @@ async function guardarEnGitHub(col, mensaje) {
     if (actual.ok) {
       const j = await actual.json();
       estado.sha[col] = j.sha;
-      try { remoto = limpiar(col, JSON.parse(desdeB64(j.content || ""))); } catch { remoto = estado.base[col] || []; }
+      if (j.content) remoto = limpiar(col, JSON.parse(desdeB64(j.content)));
+      else { // GitHub no incluye el contenido si el archivo es grande: se pide aparte
+        const entero = await leerDeGitHub(col);
+        if (!entero) throw new Error("no se pudo leer la lista actual");
+        remoto = limpiar(col, entero);
+      }
     } else if (actual.status !== 404) throw new Error((await actual.json().catch(() => ({}))).message || actual.status);
-    const final = fusionar(estado.base[col] || [], limpiar(col, estado.datos[col]), remoto);
+    const enviado = structuredClone(limpiar(col, estado.datos[col]));
+    const final = fusionar(estado.base[col] || [], enviado, remoto);
     const r = await fetch(url, { method: "PUT", headers: cab, body: JSON.stringify({
       message: mensaje, content: b64(JSON.stringify(final, null, 2) + "\n"), sha: estado.sha[col],
     }) });
     if ((r.status === 409 || r.status === 422) && intento < 3) { await new Promise((ok) => setTimeout(ok, 800)); continue; } // alguien guardó a la vez
     if (!r.ok) throw new Error((await r.json()).message || r.status);
     estado.sha[col] = (await r.json()).content.sha;
-    estado.datos[col] = final;
+    estado.datos[col] = fusionar(enviado, estado.datos[col], final); // lo editado mientras se guardaba no se pierde
     estado.base[col] = structuredClone(final);
     if (col === estado.col) pintar();
     return;
@@ -112,20 +144,32 @@ async function guardarEnGitHub(col, mensaje) {
   throw new Error("Otra persona estaba guardando a la vez. Vuelve a intentarlo.");
 }
 
-async function persistir(mensaje, col = estado.col, callado = false) {
+// Copia de seguridad en este aparato de lo que aún no está en GitHub
+function apuntarPendiente(col) {
+  const clave = "bib-pendiente-" + col;
+  try {
+    if (igualDato(estado.base[col], estado.datos[col])) localStorage.removeItem(clave);
+    else localStorage.setItem(clave, JSON.stringify({ base: estado.base[col], datos: estado.datos[col] }));
+  } catch {}
+}
+let colaGuardado = Promise.resolve();
+function persistir(mensaje, col = estado.col, callado = false) {
   if (!cfg.token || !cfg.repo) {
     avisar("Guardado solo en esta pantalla. Añade un token en ⚙️ Ajustes para guardarlo en GitHub.");
-    return;
+    return Promise.resolve();
   }
-  try {
-    await guardarEnGitHub(col, mensaje);
-    localStorage.removeItem("bib-pendiente-" + col);
-    if (!callado) avisar("Guardado ✓ (la web pública se actualiza en un minuto)");
-  } catch (e) {
-    // no se pierde nada: queda guardado en este aparato y se sube cuando funcione la clave
-    localStorage.setItem("bib-pendiente-" + col, JSON.stringify({ base: estado.base[col], datos: estado.datos[col] }));
-    avisar(explicarError(e.message), 12000);
-  }
+  apuntarPendiente(col); // antes de enviar: si se recarga o se cierra a medias, no se pierde
+  // de uno en uno, para que dos guardados no se pisen
+  colaGuardado = colaGuardado.then(async () => {
+    try {
+      if (!igualDato(estado.base[col], estado.datos[col])) await guardarEnGitHub(col, mensaje);
+      if (!callado) avisar("Guardado ✓");
+    } catch (e) {
+      avisar(explicarError(e.message), 12000);
+    }
+    apuntarPendiente(col);
+  });
+  return colaGuardado;
 }
 
 function explicarError(m = "") {
@@ -142,13 +186,7 @@ function explicarError(m = "") {
 async function subirPendientes() {
   if (!cfg.token || !cfg.repo) return;
   for (const col of Object.keys(COLECCIONES)) {
-    const p = localStorage.getItem("bib-pendiente-" + col);
-    if (!p) continue;
-    try {
-      await guardarEnGitHub(col, "Subir cambios pendientes");
-      localStorage.removeItem("bib-pendiente-" + col);
-      avisar("Cambios pendientes subidos ✓");
-    } catch {}
+    if (localStorage.getItem("bib-pendiente-" + col)) await persistir("Subir cambios pendientes", col, true);
   }
 }
 
@@ -542,7 +580,7 @@ const botonActualizarInfo = () => cfg.token ? `<p><button type="button" class="e
 document.addEventListener("click", async (e) => {
   if (e.target.id !== "btn-actualizar-info") return;
   const x = estado.editando; if (!x) return;
-  delete x.info; cacheInfo.delete(estado.col + ":" + x.id);
+  delete x.info; delete vivo(estado.col, x)?.info; cacheInfo.delete(estado.col + ":" + x.id);
   mostrarInfoExtra(x);
 });
 
@@ -551,8 +589,9 @@ async function buscarInfo(item, col) {
   const clave = col + ":" + item.id;
   if (!cacheInfo.has(clave)) cacheInfo.set(clave, (col === "libros" ? infoLibro(item) : infoDisco(item)).catch(() => ""));
   const html = await cacheInfo.get(clave);
-  if (html && cfg.token && !item.info) {
-    item.info = html;
+  const v = vivo(col, item);
+  if (html && cfg.token && v && !v.info) {
+    v.info = item.info = html;
     persistir(`Guardar ${col === "libros" ? "resumen" : "canciones y créditos"}: ${item.titulo}`, col, true);
   }
   return html;
@@ -841,33 +880,36 @@ $("#form-ficha").onsubmit = async (e) => {
   item.ubicacion = espacioElegido();
   if (!item.titulo) { avisar("Falta el título"); return; }
   const col = estado.colFicha || estado.col;
-  const lista = estado.datos[col];
-  const id = estado.editando?.id || PREFIJO[col] + Date.now().toString(36);
+  const original = estado.editando;
+  const id = original?.id || PREFIJO[col] + Date.now().toString(36);
   if (estado.portadaNueva) {
     if (cfg.token && cfg.repo) {
       try { item.portada = await subirPortada(id, estado.portadaNueva); }
       catch (err) { avisar("No se pudo subir la portada: " + err.message); return; }
     } else item.portada = estado.portadaNueva;
   }
-  if (estado.editando) {
-    Object.assign(estado.editando, item);
+  if (original) {
+    // solo lo que se ha cambiado en la ficha, sobre la versión viva
+    const v = vivo(col, original);
+    if (!v) estado.datos[col].push({ ...original, ...item });
+    else for (const k of Object.keys(item)) if (item[k] !== String(original[k] ?? "").trim()) v[k] = item[k];
   } else {
     item.id = id;
     item.anadido = new Date().toISOString().slice(0, 10);
     if (estado.deseos) item.deseo = true;
-    lista.push(item);
+    estado.datos[col].push(item);
   }
   $("#dlg-ficha").close();
   prepararFiltros();
   pintar();
-  const eraNuevo = !estado.editando;
-  await persistir(`${estado.editando ? "Editar" : "Añadir"} ${COLECCIONES[col].nombre}: ${item.titulo}`, col);
-  if (eraNuevo) buscarInfo(lista.find((x) => x.id === id) || item, col);
+  const eraNuevo = !original;
+  await persistir(`${original ? "Editar" : "Añadir"} ${COLECCIONES[col].nombre}: ${item.titulo}`, col);
+  if (eraNuevo) buscarInfo(vivo(col, item) || item, col);
 };
 
 // De la lista de deseos a la biblioteca: ya lo has comprado
 $("#btn-ya-lo-tengo").onclick = async () => {
-  const x = estado.editando, col = estado.colFicha || estado.col;
+  const col = estado.colFicha || estado.col, x = vivo(col, estado.editando);
   if (!x) return;
   delete x.deseo;
   x.anadido = new Date().toISOString().slice(0, 10);
@@ -883,7 +925,7 @@ $("#btn-borrar").onclick = async () => {
   const x = estado.editando;
   if (!x || !confirm(`¿Borrar «${x.titulo}»?`)) return;
   const col = estado.colFicha || estado.col;
-  estado.datos[col] = estado.datos[col].filter((y) => y !== x);
+  estado.datos[col] = estado.datos[col].filter((y) => y.id !== x.id);
   $("#dlg-ficha").close();
   prepararFiltros();
   pintar();
@@ -1735,7 +1777,9 @@ async function completarInfo() {
     for (const x of faltan) {
       const html = await (col === "libros" ? infoLibro(x) : infoDisco(x)).catch(() => null);
       if (html === null) continue;                 // fallo de red: se reintentará otro día
-      if (html) { x.info = html; delete x.infoBuscada; } else x.infoBuscada = hoy;  // no hay: no insistir en un mes
+      const v = vivo(col, x);
+      if (!v || v.info) continue;
+      if (html) { v.info = html; delete v.infoBuscada; } else v.infoBuscada = hoy;  // no hay: no insistir en un mes
       if (++hechos % 6 === 0) await persistir(`Guardar información (${hechos})`, col, true);
       await new Promise((ok) => setTimeout(ok, col === "discos" ? 1100 : 300)); // sin saturar las bases de datos
     }
@@ -1752,7 +1796,8 @@ async function completarPortadas() {
       const url = col === "libros"
         ? await buscarPortadaLibro({ ...x, portada: "" })
         : await buscarPortadaDisco({ ...x, portada: "" });
-      if (url) { x.portada = url; cambios++; }
+      const v = vivo(col, x);
+      if (url && v && v.portada === x.portada) { v.portada = url; cambios++; }
     }
     if (cambios) {
       pintar();
