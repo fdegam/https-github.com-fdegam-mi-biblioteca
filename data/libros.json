@@ -425,13 +425,14 @@
     "isbn": "9788408057048",
     "paginas": "",
     "genero": "",
-    "estado": "Pendiente",
-    "ubicacion": "",
+    "estado": "Leído",
+    "ubicacion": "Carlos (Getafe)",
     "portada": "https://covers.openlibrary.org/b/id/12687962-M.jpg",
     "notas": "",
     "id": "l-mxxnurwk",
     "anadido": "2026-12-21",
-    "info": "<h3>Argumento</h3><div class=\"resumen\"><p>A boy and a talking horse share an adventurous and dangerous journey to Narnia to warn of invading barbarians.</p></div><p class=\"temas\"><span>Fantasy</span><span>Children's fiction</span><span>Allegory</span><span>Aventures</span><span>Magie</span></p>"
+    "info": "<h3>Argumento</h3><div class=\"resumen\"><p>A boy and a talking horse share an adventurous and dangerous journey to Narnia to warn of invading barbarians.</p></div><p class=\"temas\"><span>Fantasy</span><span>Children's fiction</span><span>Allegory</span><span>Aventures</span><span>Magie</span></p>",
+    "saga": ""
   },
   {
     "titulo": "El Sobrino Del Mago",
