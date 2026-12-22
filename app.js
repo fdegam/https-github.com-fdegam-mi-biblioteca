@@ -193,7 +193,7 @@ function pintar() {
 
   pintarEspacios();
   // en la cuadrícula, sin un espacio elegido, se agrupan por espacio de la casa
-  const agrupar = estado.vista === "grid" && !estado.espacio && espaciosUsados().length > 1;
+  const agrupar = estado.vista === "grid" && (estado.espacio || espaciosUsados().length > 1);
   if (agrupar) {
     const ordenEsp = espaciosUsados().map(([e]) => e);
     items.sort((a, b) => ordenEsp.indexOf(espacioDe(a)) - ordenEsp.indexOf(espacioDe(b)));
@@ -208,7 +208,7 @@ function pintar() {
     if (agrupar && espacioDe(x) !== grupoActual) {
       grupoActual = espacioDe(x);
       const n = items.filter((y) => espacioDe(y) === grupoActual).length;
-      lista.insertAdjacentHTML("beforeend", `<h2 class="titulo-espacio">${esc(grupoActual)}<small>${n}</small></h2>`);
+      lista.insertAdjacentHTML("beforeend", `<h2 class="titulo-espacio">${iconoEspacio(grupoActual)}${esc(grupoActual)}<small>${n}</small></h2>`);
     }
     const b = document.createElement("button");
     b.className = "item";
@@ -254,6 +254,31 @@ function espaciosUsados() {
   // los que tienen nombre primero (más llenos antes); «sin espacio» al final
   return [...c].sort((a, b) => (a[0] === SIN_ESPACIO) - (b[0] === SIN_ESPACIO) || b[1] - a[1] || a[0].localeCompare(b[0], "es"));
 }
+// Cada espacio tiene su icono según el nombre; los que no se reconocen enseñan también el nombre
+const DIBUJOS_ESPACIO = {
+  casa: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
+  cama: '<path d="M3 5v14M3 16h18M21 19v-5a3 3 0 0 0-3-3H3"/><path d="M6 11V9.5A1.5 1.5 0 0 1 7.500 8h2A1.5 1.500 0 0 1 11 9.500V11"/>',
+  sofa: '<path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/><path d="M3 12.500a2 2 0 0 1 4 0V14h10v-1.500a2 2 0 0 1 4 0V18H3z"/><path d="M5.500 18v2M18.500 18v2"/>',
+  mesa: '<path d="M3 9h18M5 9v11M19 9v11M13 9v5h6"/><path d="M8 9V5h4"/>',
+  cocina: '<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.500 12H5M19 12h2.500M9 7V4M12 7V4M15 7V4"/>',
+  puerta: '<path d="M6 20V4h12v16M3 20h18M14.500 12v.500"/>',
+  caja: '<path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/>',
+  interrogacion: '<circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><path d="M9.800 9.500a2.300 2.300 0 1 1 3.300 2.100c-.700.400-1.100.900-1.100 1.700M12 16.500v.100"/>',
+  sitio: '<path d="M12 21s-7-6-7-11.500a7 7 0 0 1 14 0C19 15 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
+};
+function tipoEspacio(nombre) {
+  if (!nombre) return "casa";
+  if (nombre === SIN_ESPACIO) return "interrogacion";
+  const t = normal(nombre);
+  if (/salon|sala|sofa|comedor/.test(t)) return "sofa";
+  if (/habitacion|dormitorio|cuarto|cama|carlos/.test(t)) return "cama";
+  if (/despacho|estudio|oficina|escritorio/.test(t)) return "mesa";
+  if (/cocina/.test(t)) return "cocina";
+  if (/pasillo|entrada|recibidor/.test(t)) return "puerta";
+  if (/trastero|garaje|caja|altillo/.test(t)) return "caja";
+  return "sitio";
+}
+const iconoEspacio = (nombre) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${DIBUJOS_ESPACIO[tipoEspacio(nombre)]}</svg>`;
 function pintarEspacios() {
   const usados = espaciosUsados();
   const caja = $("#espacios");
@@ -261,8 +286,12 @@ function pintarEspacios() {
   caja.hidden = estado.deseos || !conNombre.length;
   if (caja.hidden) return;
   const total = usados.reduce((t, [, n]) => t + n, 0);
-  caja.innerHTML = [["", "Toda la casa", total], ...usados.map(([e, n]) => [e, e, n])].map(([v, t, n]) =>
-    `<button type="button" class="espacio${estado.espacio === v ? " activo" : ""}" data-espacio="${esc(v)}" aria-pressed="${estado.espacio === v}">${esc(t)}<small>${n}</small></button>`).join("");
+  const lista = [["", "Toda la casa", total], ...usados.map(([e, n]) => [e, e, n])];
+  const veces = {}; lista.forEach(([v]) => { const t = tipoEspacio(v); veces[t] = (veces[t] || 0) + 1; });
+  caja.innerHTML = lista.map(([v, t, n]) => {
+    const tipo = tipoEspacio(v), conTexto = tipo === "sitio" || veces[tipo] > 1; // sin nombre no se distinguirían
+    return `<button type="button" class="espacio${estado.espacio === v ? " activo" : ""}" data-espacio="${esc(v)}" aria-pressed="${estado.espacio === v}" aria-label="${esc(t)}, ${n}" title="${esc(t)}">${iconoEspacio(v)}${conTexto ? `<span>${esc(t)}</span>` : ""}<small>${n}</small></button>`;
+  }).join("");
 }
 $("#espacios").addEventListener("click", (e) => {
   const b = e.target.closest(".espacio"); if (!b) return;

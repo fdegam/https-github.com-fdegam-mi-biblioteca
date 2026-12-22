@@ -621,3 +621,8 @@ body.modo-deseos .pie b { display: none; }
 #dlg-ficha.modo-lectura .info-extra { text-align: left; border-top: 1px solid #ececea; margin-top: 18px; padding-top: 2px; }
 #dlg-ficha.modo-lectura .acciones { justify-content: center; }
 #dlg-ficha.modo-lectura .acciones:not(:has(#btn-ya-lo-tengo:not([hidden]))) { display: none; }
+
+/* Espacios con icono */
+.espacio { min-height: 44px; padding: 0 15px; gap: 7px; }
+.espacio .ico { width: 22px; height: 22px; }
+.titulo-espacio .ico { width: 22px; height: 22px; align-self: center; }
