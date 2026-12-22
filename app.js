@@ -278,6 +278,7 @@ const DIBUJOS_ESPACIO = {
   cocina: '<path d="M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.500 12H5M19 12h2.500M9 7V4M12 7V4M15 7V4"/>',
   puerta: '<path d="M6 20V4h12v16M3 20h18M14.500 12v.500"/>',
   caja: '<path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/>',
+  ebook: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 7h7M8.5 10.5h7M8.5 14h4M11 18.500h2"/>',
   interrogacion: '<circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><path d="M9.800 9.500a2.300 2.300 0 1 1 3.300 2.100c-.700.400-1.100.900-1.100 1.700M12 16.500v.100"/>',
   sitio: '<path d="M12 21s-7-6-7-11.500a7 7 0 0 1 14 0C19 15 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
 };
@@ -285,6 +286,7 @@ function tipoEspacio(nombre) {
   if (!nombre) return "casa";
   if (nombre === SIN_ESPACIO) return "interrogacion";
   const t = normal(nombre);
+  if (/e-?book|kindle|kobo|digital|electronico|tablet|ipad/.test(t)) return "ebook";
   if (/salon|sala|sofa|comedor/.test(t)) return "sofa";
   if (/habitacion|dormitorio|cuarto|cama|carlos/.test(t)) return "cama";
   if (/despacho|estudio|oficina|escritorio/.test(t)) return "mesa";

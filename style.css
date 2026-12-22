@@ -652,3 +652,4 @@ body.modo-deseos .pie b { display: none; }
 .dlg-filtros .linea-filtro select.elegido { color: var(--tinta); font-weight: 600; }
 .dlg-filtros .linea-filtro select:focus-visible { outline: 2px solid var(--tinta); outline-offset: -4px; border-radius: 10px; }
 .pie-filtros { padding: 4px 0 calc(16px + env(safe-area-inset-bottom)); background: #fff; }
+@media (max-width: 699px) { .espacios { gap: 2px; } .espacio { padding: 0 11px; } }
