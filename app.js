@@ -820,14 +820,54 @@ async function primeraQueExista(urls) {
 }
 const ajson = (u) => fetch(u).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 
+// Guarda en la propia web una copia ligera de una portada externa (esos servidores suelen ser lentos).
+// Algunos no permiten copiarla; entonces se sigue usando la suya y no se insiste.
+async function copiarPortada(x, col) {
+  if (!cfg.token || !cfg.repo || !/^http/.test(x?.portada || "")) return false;
+  const origen = x.portada, sinCopia = new Set(JSON.parse(localStorage.getItem("bib-sin-copia") || "[]"));
+  if (sinCopia.has(origen)) return false;
+  let datos;
+  try {
+    datos = await new Promise((ok, mal) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onerror = mal;
+      setTimeout(mal, 20000);
+      img.onload = () => {
+        try {
+          if (img.naturalWidth < 100) return mal();
+          const k = Math.min(1, 600 / img.naturalWidth, 900 / img.naturalHeight);
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          ok(c.toDataURL("image/jpeg", 0.82));
+        } catch (e) { mal(e); }
+      };
+      img.src = portadaGrande(origen);
+    });
+  } catch {
+    localStorage.setItem("bib-sin-copia", JSON.stringify([...sinCopia, origen].slice(-200)));
+    return false;
+  }
+  try {
+    const ruta = await subirPortada(x.id, datos);
+    const v = vivo(col, x);
+    if (!v || v.portada !== origen) return false;
+    v.portada = ruta;
+    await persistir("Copiar portada: " + v.titulo, col, true);
+    return true;
+  } catch { return false; }
+}
+
 async function buscarPortadaLibro(d) {
   const isbn = (d.isbn || "").replace(/[^0-9X]/gi, "");
   const i10 = isbn10(isbn);
   // 1) portadas de esa edición exacta (por ISBN)
   let url = await primeraQueExista([
+    d.portada?.startsWith("portadas/") && d.portada,
+    i10 && `https://images-na.ssl-images-amazon.com/images/P/${i10}.01.L.jpg`, // la más rápida
     isbn && `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`,
     d.portada,
-    i10 && `https://images-na.ssl-images-amazon.com/images/P/${i10}.01.L.jpg`,
     i10 && `https://covers.openlibrary.org/b/isbn/${i10}-L.jpg?default=false`,
   ]);
   if (url) return url.replace("?default=false", "");
@@ -874,6 +914,10 @@ function portadaHTML(x) {
 window.portadaFallo = (img) => {
   // si la versión grande no existe, vuelve a la original antes de rendirse
   if (img.dataset.orig && img.src !== img.dataset.orig && !img.dataset.reintento) { img.dataset.reintento = 1; img.src = img.dataset.orig; return; }
+  // recién subida: la web publicada tarda un minuto en tenerla, pero el repositorio ya la tiene
+  if (img.dataset.orig?.startsWith("portadas/") && cfg.repo && !img.dataset.directo) {
+    img.dataset.directo = 1; img.src = `https://raw.githubusercontent.com/${cfg.repo}/HEAD/${img.dataset.orig}`; return;
+  }
   img.outerHTML = portadaGenerada({ titulo: img.dataset.t, autor: img.dataset.a });
 };
 
@@ -932,7 +976,8 @@ $("#form-ficha").onsubmit = async (e) => {
   pintar();
   const eraNuevo = !original;
   await persistir(`${original ? "Editar" : "Añadir"} ${COLECCIONES[col].nombre}: ${item.titulo}`, col);
-  if (eraNuevo) buscarInfo(vivo(col, item) || item, col);
+  if (/^http/.test(item.portada || "")) copiarPortada(vivo(col, { id }), col);
+  if (eraNuevo) buscarInfo(vivo(col, { id }) || item, col);
 };
 
 // De la lista de deseos a la biblioteca: ya lo has comprado
@@ -1889,7 +1934,8 @@ async function completarPortadas() {
   for (const col of Object.keys(COLECCIONES)) {
     let cambios = 0;
     for (const x of estado.datos[col]) {
-      if (x.portada && (x.portada.startsWith("portadas/") || await existeImagen(x.portada))) continue;
+      if (x.portada?.startsWith("portadas/")) continue;
+      if (x.portada && (await copiarPortada(x, col) || await existeImagen(x.portada))) continue;
       const url = col === "libros"
         ? await buscarPortadaLibro({ ...x, portada: "" })
         : await buscarPortadaDisco({ ...x, portada: "" });
@@ -1902,3 +1948,5 @@ async function completarPortadas() {
     }
   }
 }
+
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
