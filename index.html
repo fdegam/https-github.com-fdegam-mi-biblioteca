@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=48">
+  <link rel="stylesheet" href="style.css?v=49">
 </head>
 <body>
   <header class="top">
@@ -99,18 +99,17 @@
   <!-- Filtros inteligentes -->
   <dialog id="dlg-filtros" class="dlg-filtros" aria-labelledby="t-filtros">
     <form method="dialog">
-      <div class="cab-filtros"><h2 id="t-filtros">Filtrar</h2><button type="button" id="btn-quitar-filtros" class="enlace">Quitar filtros</button></div>
-      <div class="selectores">
-        <label>Ordenar<select id="orden">
-          <option value="anadido">Últimos añadidos</option>
-          <option value="titulo">Título</option>
-          <option value="autor">Autor / artista</option>
-          <option value="anio">Año</option>
-        </select></label>
-        <label>Género<select id="filtro-genero"><option value="">Todos</option></select></label>
-        <label id="lbl-extra">Estado<select id="filtro-extra"></select></label>
+      <div class="cab-filtros"><h2 id="t-filtros" tabindex="-1" autofocus>Filtrar</h2><button type="button" id="btn-quitar-filtros" class="quitar-filtros" hidden>Quitar</button></div>
+      <div class="lista-filtros">
+        <label class="linea-filtro"><span>Ordenar</span><select id="orden"><option value="anadido">Últimos añadidos</option><option value="titulo">Título</option><option value="autor">Autor / artista</option><option value="anio">Año</option></select></label>
       </div>
-      <div id="grupos-filtro"></div>
+      <div class="lista-filtros">
+        <label class="linea-filtro"><span>Saga</span><select id="filtro-saga"></select></label>
+        <label class="linea-filtro"><span>Autor</span><select id="filtro-autor"></select></label>
+        <label class="linea-filtro"><span>Época</span><select id="filtro-epoca"></select></label>
+        <label class="linea-filtro"><span>Género</span><select id="filtro-genero"><option value="">Todos</option></select></label>
+        <label class="linea-filtro" id="lbl-extra"><span>Estado</span><select id="filtro-extra"></select></label>
+      </div>
       <div class="pie-filtros"><button type="submit" class="primary" id="btn-ver-filtros">Ver resultados</button></div>
     </form>
   </dialog>
@@ -118,7 +117,7 @@
   <!-- Ajustes -->
   <dialog id="dlg-ajustes">
     <form method="dialog" id="form-ajustes">
-      <h2>Ajustes <small class="ayuda">versión 48</small></h2>
+      <h2>Ajustes <small class="ayuda">versión 49</small></h2>
       <p class="ayuda">Para guardar cambios directamente en GitHub, pega aquí un
         <b>token de acceso</b> con permiso de escritura en este repositorio. Se guarda
         solo en este navegador. Sin token, la web funciona igual en modo lectura y puedes
@@ -135,7 +134,7 @@
   </dialog>
 
   <div id="aviso" class="aviso" hidden></div>
-  <script src="app.js?v=48"></script>
+  <script src="app.js?v=49"></script>
 <datalist id="lista-espacios"></datalist>
 </body>
 </html>

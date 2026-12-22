@@ -192,6 +192,7 @@ function pintar() {
   let items = enModo(estado.col).filter((x) => (!estado.espacio || espacioDe(x) === estado.espacio) &&
     (!q || texto(x).includes(q)) && (!gen || x.genero === gen) && (!ext || x[def.extra.campo] === ext) &&
     (!f.saga || sagaDe(x) === f.saga) && (!f.autor || autoresDe(x).includes(f.autor)) && (!f.epoca || epocaDe(x) === f.epoca));
+  estado.visibles = items.length;
   actualizarCuentaFiltros();
 
   const clave = { titulo: (x) => x.titulo, autor: def.autor, anio: (x) => x.anio, anadido: (x) => x.anadido }[orden];
@@ -389,45 +390,49 @@ function epocaDe(x) {
   if (estado.col === "discos") return a >= 2000 ? `Años ${a - (a % 10)}` : `Años ${String(a - (a % 10)).slice(2)}`;
   return "Siglo " + ROMANOS[Math.floor((a - 1) / 100) + 1];
 }
-function grupoChips(titulo, clave, valores) {
-  if (!valores.length) return "";
-  return `<fieldset class="grupo-chips"><legend>${titulo}</legend><div class="chips">${valores.map(([v, n]) =>
-    `<button type="button" class="chip${estado.filtros[clave] === v ? " activo" : ""}" data-clave="${clave}" data-valor="${esc(v)}" aria-pressed="${estado.filtros[clave] === v}">${esc(v)}<small>${n}</small></button>`).join("")}</div></fieldset>`;
-}
 function contar(lista, fn, minimo = 1) {
   const c = new Map();
   for (const x of lista) for (const v of [].concat(fn(x)).filter(Boolean)) c.set(v, (c.get(v) || 0) + 1);
   return [...c].filter(([, n]) => n >= minimo);
 }
+// Cada filtro es una línea con su selector; las que no tienen nada que elegir no salen
 function pintarGruposFiltro() {
   const datos = enModo(estado.col), esLibro = estado.col === "libros";
-  const sagas = contar(datos, sagaDe, 2).sort((a, b) => a[0].localeCompare(b[0], "es"));
-  const autores = contar(datos, autoresDe).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
-  const epocas = contar(datos, epocaDe).sort((a, b) => b[0].localeCompare(a[0], "es", { numeric: true }));
-  $("#grupos-filtro").innerHTML =
-    grupoChips(esLibro ? "Sagas y colecciones" : "Series", "saga", sagas) +
-    grupoChips(esLibro ? "Autores" : "Artistas", "autor", autores) +
-    grupoChips(esLibro ? "Época de la edición" : "Década", "epoca", epocas);
+  const abc = (a, b) => a[0].localeCompare(b[0], "es");
+  const listas = {
+    saga: [esLibro ? "Saga" : "Serie", contar(datos, sagaDe, 2).sort(abc)],
+    autor: [esLibro ? "Autor" : "Artista", contar(datos, autoresDe).sort(abc)],
+    epoca: [esLibro ? "Época" : "Década", contar(datos, epocaDe).sort((a, b) => b[0].localeCompare(a[0], "es", { numeric: true }))],
+  };
+  for (const [clave, [titulo, valores]] of Object.entries(listas)) {
+    const sel = $("#filtro-" + clave);
+    sel.previousElementSibling.textContent = titulo;
+    sel.innerHTML = `<option value="">${clave === "saga" || clave === "epoca" ? "Todas" : "Todos"}</option>` + valores.map(([v]) => `<option>${esc(v)}</option>`).join("");
+    sel.value = estado.filtros[clave];
+    sel.parentElement.hidden = !valores.length;
+  }
+  $("#filtro-genero").parentElement.hidden = $("#filtro-genero").options.length < 2;
+  actualizarCuentaFiltros();
 }
 function actualizarCuentaFiltros() {
   const n = Object.values(estado.filtros).filter(Boolean).length + [$("#filtro-genero").value, $("#filtro-extra").value].filter(Boolean).length;
   const c = $(".cuenta-filtros");
   c.hidden = !n; c.textContent = n;
   $("#btn-filtros").classList.toggle("con-filtros", n > 0);
+  $("#btn-quitar-filtros").hidden = !n;
+  document.querySelectorAll(".linea-filtro select").forEach((x) => x.classList.toggle("elegido", x.id !== "orden" && !!x.value));
+  const t = estado.visibles;
+  $("#btn-ver-filtros").textContent = t ? `Ver ${t} ${estado.col === "libros" ? (t === 1 ? "libro" : "libros") : (t === 1 ? "disco" : "discos")}` : "No hay ninguno";
 }
 $("#btn-filtros").onclick = () => { pintarGruposFiltro(); $("#dlg-filtros").showModal(); };
-$("#grupos-filtro").addEventListener("click", (e) => {
-  const b = e.target.closest(".chip"); if (!b) return;
-  const { clave, valor } = b.dataset;
-  estado.filtros[clave] = estado.filtros[clave] === valor ? "" : valor;
-  pintarGruposFiltro(); pintar();
-  $("#btn-ver-filtros").textContent = `Ver ${$("#lista").querySelectorAll(".item").length || "resultados"}`;
-});
+for (const clave of ["saga", "autor", "epoca"]) {
+  $("#filtro-" + clave).addEventListener("input", (e) => { estado.filtros[clave] = e.target.value; pintar(); });
+}
 $("#btn-quitar-filtros").onclick = () => {
   estado.filtros = { saga: "", autor: "", epoca: "" };
   $("#filtro-genero").value = ""; $("#filtro-extra").value = "";
-  pintarGruposFiltro(); pintar();
-  $("#btn-ver-filtros").textContent = "Ver resultados";
+  pintar(); pintarGruposFiltro();
+  $("#t-filtros").focus();
 };
 $("#dlg-filtros").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 
@@ -435,7 +440,7 @@ function prepararFiltros() {
   const def = COLECCIONES[estado.col];
   const generos = [...new Set(estado.datos[estado.col].map((x) => x.genero).filter(Boolean))].sort();
   estado.filtros = { saga: "", autor: "", epoca: "" };
-  $("#lbl-extra").firstChild.textContent = estado.col === "libros" ? "Estado" : "Formato";
+  $("#lbl-extra").firstElementChild.textContent = estado.col === "libros" ? "Estado" : "Formato";
   $("#filtro-genero").innerHTML = `<option value="">Todos</option>` +
     generos.map((g) => `<option>${esc(g)}</option>`).join("");
   $("#filtro-extra").innerHTML = `<option value="">Todos</option>` +
