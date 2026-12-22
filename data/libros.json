@@ -532,13 +532,14 @@
     "isbn": "9788427202146",
     "paginas": "",
     "genero": "",
-    "estado": "Pendiente",
-    "ubicacion": "",
+    "estado": "Leído",
+    "ubicacion": "Carlos (Getafe)",
     "portada": "https://covers.openlibrary.org/b/isbn/9788427202146-L.jpg",
     "notas": "",
     "id": "l-mxxny6ds",
     "anadido": "2026-12-21",
-    "info": "<h3>Argumento</h3><div class=\"resumen\"><p>The last book in the Hunger Games Series.  This book is filled with excitement and action regarding the ongoing war with the capital.</p></div><p class=\"temas\"><span>New York Times bestseller</span><span>Sci-fi</span><span>Young Adult</span><span>nyt:series_books=2010-08-21</span><span>Science fiction</span></p>"
+    "info": "<h3>Argumento</h3><div class=\"resumen\"><p>The last book in the Hunger Games Series.  This book is filled with excitement and action regarding the ongoing war with the capital.</p></div><p class=\"temas\"><span>New York Times bestseller</span><span>Sci-fi</span><span>Young Adult</span><span>nyt:series_books=2010-08-21</span><span>Science fiction</span></p>",
+    "saga": ""
   },
   {
     "titulo": "En llamas",
