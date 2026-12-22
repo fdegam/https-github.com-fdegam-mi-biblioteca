@@ -636,3 +636,15 @@ body.modo-deseos .pie b { display: none; }
 .tamano, .tamano.solo-boton { padding-top: 2px; padding-bottom: 2px; padding-left: 2px; }
 .tamano.solo-boton { padding-right: 2px; }
 .btn-vista .ico { color: #fff; stroke: #fff; opacity: 1; }
+
+/* deslizador: línea fina y plana, sin borde */
+.tamano input {
+  -webkit-appearance: none; appearance: none; height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+  --corte: calc(8px + var(--p, .5) * (100% - 16px));
+  --linea: linear-gradient(to right, #fff var(--corte), #6b6b6b var(--corte));
+}
+.tamano input::-webkit-slider-runnable-track { height: 2px; border: 0; border-radius: 2px; background: var(--linea); }
+.tamano input::-moz-range-track { height: 2px; border: 0; border-radius: 2px; background: var(--linea); }
+.tamano input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -7px; border: 0; border-radius: 50%; background: #fff; box-shadow: none; }
+.tamano input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; box-shadow: none; }
+.tamano input:focus-visible { outline: 2px solid #fff; outline-offset: -8px; border-radius: 22px; }

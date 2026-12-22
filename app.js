@@ -166,10 +166,17 @@ function ajustarTamano() {
   const guardado = +localStorage.getItem("bib-tam-" + estado.col);
   const porDefecto = Math.round(Math.min(230, (innerWidth - 50) / 2));
   rango.value = guardado || porDefecto;
+  pintarRango();
   if (enGrid && guardado) lista.style.setProperty("--col", guardado + "px");
   else lista.style.removeProperty("--col");
 }
+// parte recorrida en blanco, resto en gris
+function pintarRango() {
+  const r = $("#rango-tamano");
+  r.style.setProperty("--p", (r.value - r.min) / (r.max - r.min));
+}
 $("#rango-tamano").addEventListener("input", (e) => {
+  pintarRango();
   $("#lista").style.setProperty("--col", e.target.value + "px");
   localStorage.setItem("bib-tam-" + estado.col, e.target.value);
 });
