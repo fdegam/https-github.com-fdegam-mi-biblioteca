@@ -1633,10 +1633,28 @@ modoEdicion();
   subirPendientes();
   prepararFiltros();
   pintar();
-  completarPortadas();
+  completarPortadas().finally(completarInfo);
 })();
 
 // Busca portada para los que no tienen (o cuya imagen no carga) y la guarda
+// Rellena en segundo plano canciones/créditos y argumentos que falten, poco a poco, y los guarda
+async function completarInfo() {
+  if (!cfg.token) return;
+  const hoy = new Date().toISOString().slice(0, 10), haceUnMes = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  for (const col of ["discos", "libros"]) {
+    const faltan = estado.datos[col].filter((x) => !x.info && !x.deseo && !(x.infoBuscada && x.infoBuscada > haceUnMes));
+    let hechos = 0;
+    for (const x of faltan) {
+      const html = await (col === "libros" ? infoLibro(x) : infoDisco(x)).catch(() => null);
+      if (html === null) continue;                 // fallo de red: se reintentará otro día
+      if (html) { x.info = html; delete x.infoBuscada; } else x.infoBuscada = hoy;  // no hay: no insistir en un mes
+      if (++hechos % 6 === 0) await persistir(`Guardar información (${hechos})`, col, true);
+      await new Promise((ok) => setTimeout(ok, col === "discos" ? 1100 : 300)); // sin saturar las bases de datos
+    }
+    if (hechos % 6) await persistir(`Guardar información (${hechos})`, col, true);
+  }
+}
+
 async function completarPortadas() {
   if (!cfg.token) return; // solo quien puede editar
   for (const col of Object.keys(COLECCIONES)) {
