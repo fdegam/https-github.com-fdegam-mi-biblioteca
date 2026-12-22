@@ -57,7 +57,7 @@
     "genero": "",
     "estado": "Leído",
     "ubicacion": "Carlos (Getafe)",
-    "portada": "https://covers.openlibrary.org/b/isbn/9781909621558-L.jpg",
+    "portada": "https://images-na.ssl-images-amazon.com/images/P/1909621552.01.L.jpg",
     "notas": "",
     "id": "l-mxxmrgup",
     "anadido": "2026-12-21",
@@ -506,7 +506,8 @@
     "id": "l-mxxnvreh",
     "anadido": "2026-12-21",
     "info": "<h3>Argumento</h3><div class=\"resumen\"><p>After the 1st wave, only darkness remains. After the 2nd, only the lucky escape. And after the 3rd, only the unlucky survive. After the 4th wave, only one rule applies: trust no one.</p><p>Now, it's the dawn of the 5th wave, and on a lonely stretch of highway, Cassie runs from Them. The beings who only look human, who roam the countryside killing anyone they see. Who have scattered Earth's last survivors. To stay alone is to stay alive, Cassie believes, until she meets Evan Walker. Beguiling and mysterious, Evan Walker may be Cassie's only hope for rescuing her brother-or even saving herself. But Cassie must choose: between trust and despair, between defiance and surrender, between life and death. To give up or to get up.</p></div><p class=\"temas\"><span>Fiction</span><span>Extraterrestrial beings</span><span>Science fiction</span><span>Survival</span><span>War</span></p>",
-    "saga": ""
+    "saga": "",
+    "puntuacion": "5"
   },
   {
     "titulo": "La última estrella",
@@ -642,7 +643,8 @@
     "id": "l-mxxo0fal",
     "anadido": "2026-12-21",
     "saga": "",
-    "info": "<h3>Argumento</h3><p class=\"ayuda\"><a href=\"https://es.wikipedia.org/wiki/Balada_de_p%C3%A1jaros_cantores_y_serpientes\" target=\"_blank\" rel=\"noopener\">De Wikipedia</a></p><div class=\"resumen\"><p>Balada de pájaros cantores y serpientes es una novela de ciencia ficción de la autora estadounidense Suzanne Collins, consiste en una precuela de la trilogía original de Los juegos del hambre, ambientada 64 años antes de los acontecimientos de la primera novela. El libro fue anunciado el 16 de junio de 2019 en la New York Comic Con por Scholastic Press.Fue publicada el 19 de mayo de 2020 por Scholastic y simultáneamente se lanzó un audiolibro de la novela, leído por el actor estadounidense Santino Fontana.La edición en español fue publicada en España el 3 de junio de 2020 por Editorial Molino. El libro tuvo un lanzamiento virtual debido a la pandemia de COVID-19. Una adaptación cinematográfica de Lionsgate, Los juegos del hambre: la balada de pájaros cantores y serpientes, se estrenó el 17 de noviembre de 2023.</p></div>"
+    "info": "<h3>Argumento</h3><p class=\"ayuda\"><a href=\"https://es.wikipedia.org/wiki/Balada_de_p%C3%A1jaros_cantores_y_serpientes\" target=\"_blank\" rel=\"noopener\">De Wikipedia</a></p><div class=\"resumen\"><p>Balada de pájaros cantores y serpientes es una novela de ciencia ficción de la autora estadounidense Suzanne Collins, consiste en una precuela de la trilogía original de Los juegos del hambre, ambientada 64 años antes de los acontecimientos de la primera novela. El libro fue anunciado el 16 de junio de 2019 en la New York Comic Con por Scholastic Press.Fue publicada el 19 de mayo de 2020 por Scholastic y simultáneamente se lanzó un audiolibro de la novela, leído por el actor estadounidense Santino Fontana.La edición en español fue publicada en España el 3 de junio de 2020 por Editorial Molino. El libro tuvo un lanzamiento virtual debido a la pandemia de COVID-19. Una adaptación cinematográfica de Lionsgate, Los juegos del hambre: la balada de pájaros cantores y serpientes, se estrenó el 17 de noviembre de 2023.</p></div>",
+    "puntuacion": "5"
   },
   {
     "titulo": "Case Study Houses",
