@@ -76,7 +76,8 @@
     "portada": "https://images-na.ssl-images-amazon.com/images/P/3836522144.01.L.jpg",
     "notas": "",
     "id": "l-mxxmrn6e",
-    "anadido": "2026-12-21"
+    "anadido": "2026-12-21",
+    "infoBuscada": "2026-12-22"
   },
   {
     "titulo": "1000 Lights",
@@ -91,7 +92,8 @@
     "portada": "https://images-na.ssl-images-amazon.com/images/P/3836546760.01.L.jpg",
     "notas": "",
     "id": "l-mxxms783",
-    "anadido": "2026-12-21"
+    "anadido": "2026-12-21",
+    "infoBuscada": "2026-12-22"
   },
   {
     "titulo": "Antología de las poetas estadounidenses",
@@ -420,8 +422,8 @@
     "isbn": "9788408224228",
     "paginas": "288",
     "genero": "",
-    "estado": "Pendiente",
-    "ubicacion": "",
+    "estado": "Leído",
+    "ubicacion": "Carlos (Getafe)",
     "portada": "https://images-na.ssl-images-amazon.com/images/P/8408224220.01.L.jpg",
     "notas": "",
     "id": "l-mxxnufuu",
