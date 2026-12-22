@@ -213,13 +213,11 @@ function pintar() {
     const b = document.createElement("button");
     b.className = "item";
     const img = portadaHTML(x);
-    const extra = esc(x[def.extra.campo] || "");
     b.innerHTML = estado.vista === "estante"
       ? `<span class="lomo"><b>${esc(x.titulo)}</b> ${esc(def.autor(x) || "")}</span>${img}
          <span class="leyenda"><b>${esc(x.titulo)}</b><span>${esc(def.autor(x) || "")}</span></span>`
-      : `<div class="cab"><span>${esc(x.titulo)}</span><span>${esc(x.anio || "")}</span></div>
-         <div class="marco">${img}</div>
-         <div class="pie"><span>${esc(def.autor(x) || "")}</span><b>${extra}</b></div>`;
+      : `<div class="marco">${img}</div>`; // solo la portada: los datos se ven al abrirla
+    b.setAttribute("aria-label", [x.titulo, def.autor(x)].filter(Boolean).join(", "));
     b.onclick = () => abrirFicha(x);
     lista.append(b);
   }
