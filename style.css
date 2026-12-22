@@ -653,3 +653,16 @@ body.modo-deseos .pie b { display: none; }
 .dlg-filtros .linea-filtro select:focus-visible { outline: 2px solid var(--tinta); outline-offset: -4px; border-radius: 10px; }
 .pie-filtros { padding: 4px 0 calc(16px + env(safe-area-inset-bottom)); background: #fff; }
 @media (max-width: 699px) { .espacios { gap: 2px; } .espacio { padding: 0 11px; } }
+
+/* ---- Estrellas ---- */
+.estrellas { display: flex; justify-content: center; gap: 4px; margin: 10px 0 8px; color: #d4d4d0; }
+.estrellas i { display: block; }
+.estrellas svg { display: block; width: 20px; height: 20px; fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.estrellas .llena { color: var(--tinta); }
+.campo-estrellas { margin-bottom: 12px; }
+.campo-estrellas > span { font-size: .8rem; font-weight: 500; color: var(--suave); }
+.campo-estrellas .estrellas { justify-content: flex-start; gap: 0; margin: 0 0 0 -8px; }
+.campo-estrellas button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #d4d4d0; cursor: pointer; transition: color .15s var(--ease), transform .15s var(--ease); }
+.campo-estrellas button:active { transform: scale(.85); }
+.campo-estrellas button:focus-visible { outline: 2px solid var(--tinta); outline-offset: -4px; border-radius: 12px; }
+.campo-estrellas svg { width: 28px; height: 28px; }

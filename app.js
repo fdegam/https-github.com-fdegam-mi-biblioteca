@@ -10,6 +10,7 @@ const COLECCIONES = {
     campos: [
       ["titulo", "Título", "ancho"],
       ["autor", "Autor", "ancho"],
+      ["puntuacion", "Tu puntuación", "ancho", "estrellas"],
       ["editorial", "Editorial"],
       ["anio", "Año"],
       ["isbn", "ISBN"],
@@ -31,6 +32,7 @@ const COLECCIONES = {
     campos: [
       ["titulo", "Álbum", "ancho"],
       ["artista", "Artista", "ancho"],
+      ["puntuacion", "Tu puntuación", "ancho", "estrellas"],
       ["anio", "Año"],
       ["sello", "Sello"],
       ["formato", "Formato", "", ["Vinilo", "CD", "Casete", "Single", "Otro"]],
@@ -513,6 +515,7 @@ function abrirFicha(item) {
     if (Array.isArray(tipo)) control = `<select name="${k}">${tipo.map((o) => `<option ${o === (item?.[k] ?? v) ? "selected" : ""}>${o}</option>`).join("")}</select>`;
     else if (tipo === "textarea") control = `<textarea name="${k}" rows="2">${v}</textarea>`;
     else control = `<input name="${k}" value="${v}">`;
+    if (tipo === "estrellas") return campoEstrellas(k, etq, item?.[k]);
     if (cls === "oculto") return `<input type="hidden" name="${k}" value="${v}">`;
     return `<label class="${cls}">${etq}${control}</label>`;
   }).join("");
@@ -534,6 +537,30 @@ function abrirFicha(item) {
   mostrarInfoExtra(item);
 }
 
+// ---------- Puntuación de 1 a 5 estrellas (vacía = sin puntuar) ----------
+const ESTRELLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.700 5.700 6.300.800-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.800z"/></svg>';
+const aNota = (v) => entre(Math.round(+v || 0), 0, 5);
+const textoNota = (n) => (n ? `${n} de 5 estrellas` : "Sin puntuar");
+function estrellas(v) {
+  const n = aNota(v);
+  return `<p class="estrellas" role="img" aria-label="${textoNota(n)}">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "llena" : ""}">${ESTRELLA}</i>`).join("")}</p>`;
+}
+function campoEstrellas(k, etq, v) {
+  const n = aNota(v);
+  return `<div class="ancho campo-estrellas" role="group" aria-label="${etq}"><span>${etq}</span><input type="hidden" name="${k}" value="${n || ""}">
+    <div class="estrellas">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-n="${i}" class="${i <= n ? "llena" : ""}" aria-pressed="${i === n}" aria-label="${i} ${i === 1 ? "estrella" : "estrellas"}">${ESTRELLA}</button>`).join("")}</div></div>`;
+}
+$("#campos").addEventListener("click", (e) => {
+  const b = e.target.closest(".campo-estrellas button"); if (!b) return;
+  const campo = b.closest(".campo-estrellas").querySelector("input");
+  const n = +b.dataset.n === +campo.value ? 0 : +b.dataset.n; // tocar la misma otra vez la quita
+  campo.value = n || "";
+  b.parentElement.querySelectorAll("button").forEach((x) => {
+    x.classList.toggle("llena", +x.dataset.n <= n);
+    x.setAttribute("aria-pressed", +x.dataset.n === n);
+  });
+});
+
 // ---------- Vista de lectura: al abrir un elemento se ve, no se edita (el lápiz pasa a editar) ----------
 function modoLectura(si) {
   const dlg = $("#dlg-ficha"), x = estado.editando, col = estado.colFicha || estado.col, def = COLECCIONES[col];
@@ -553,6 +580,7 @@ function modoLectura(si) {
     <div class="lectura-portada">${portadaHTML(x)}</div>
     <h3 class="lectura-titulo">${esc(x.titulo)}</h3>
     <p class="lectura-autor">${esc(def.autor(x) || "")}</p>
+    ${estrellas(x.puntuacion)}
     <p class="lectura-datos">${datos.filter(Boolean).map(esc).join(", ")}</p>
     ${lugar.length ? `<p class="lectura-chips">${lugar.map((t) => `<span>${esc(t)}</span>`).join("")}</p>` : ""}
     ${x.notas ? `<p class="lectura-notas">${esc(x.notas)}</p>` : ""}`;
