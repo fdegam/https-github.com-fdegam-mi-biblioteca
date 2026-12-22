@@ -401,7 +401,7 @@
     "paginas": "384",
     "genero": "",
     "estado": "Pendiente",
-    "ubicacion": "",
+    "ubicacion": "Carlos (Getafe)",
     "portada": "https://covers.openlibrary.org/b/isbn/9788408243229-L.jpg",
     "notas": "",
     "id": "l-mxxntntp",
@@ -658,7 +658,8 @@
     "notas": "",
     "id": "l-mxxo0ofj",
     "anadido": "2026-12-21",
-    "saga": ""
+    "saga": "",
+    "infoBuscada": "2026-12-22"
   },
   {
     "titulo": "Bauhaus",
@@ -674,7 +675,8 @@
     "notas": "",
     "id": "l-mxxo102e",
     "anadido": "2026-12-21",
-    "saga": ""
+    "saga": "",
+    "infoBuscada": "2026-12-22"
   },
   {
     "titulo": "Gaudí",
@@ -690,7 +692,8 @@
     "notas": "",
     "id": "l-mxxo18u7",
     "anadido": "2026-12-21",
-    "saga": ""
+    "saga": "",
+    "infoBuscada": "2026-12-22"
   },
   {
     "titulo": "El espía que surgió del frío",
