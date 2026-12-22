@@ -206,6 +206,10 @@ function pintar() {
     items.sort((a, b) => ordenEsp.indexOf(espacioDe(a)) - ordenEsp.indexOf(espacioDe(b)));
   }
   const lista = $("#lista");
+  // si solo se repinta lo mismo (p. ej. al guardar en segundo plano), la estantería no se mueve de sitio
+  const firma = estado.vista + estado.col + items.map((x) => x.id).join();
+  const sitio = lista.dataset.firma === firma ? lista.scrollLeft : 0;
+  lista.dataset.firma = firma;
   lista.className = (estado.vista === "estante" ? "estante " : estado.vista === "anillo" ? "anillo " : "grid ") + estado.col;
   lista.innerHTML = "";
   if (estado.vista === "anillo") { pintarAnillo(items, def); $("#vacio").hidden = items.length > 0;
@@ -221,14 +225,19 @@ function pintar() {
     b.className = "item";
     const img = portadaHTML(x);
     b.innerHTML = estado.vista === "estante"
-      ? `<span class="lomo"><b>${esc(x.titulo)}</b> ${esc(def.autor(x) || "")}</span>${img}
-         <span class="leyenda"><b>${esc(x.titulo)}</b><span>${esc(def.autor(x) || "")}</span></span>`
+      ? `<span class="libro"><span class="lomo"><b>${esc(x.titulo)}</b> ${esc(def.autor(x) || "")}</span>${img}</span>`
       : `<div class="marco">${img}</div>`; // solo la portada: los datos se ven al abrirla
     b.setAttribute("aria-label", [x.titulo, def.autor(x)].filter(Boolean).join(", "));
     b.onclick = () => abrirFicha(x);
     lista.append(b);
   }
-  if (estado.vista === "estante") requestAnimationFrame(girarEstante);
+  if (estado.vista === "estante") {
+    lista.insertAdjacentHTML("beforeend", '<div class="leyenda" aria-hidden="true"><b></b><span></span></div>');
+    leyendaDe = null;
+    leyendas = items.map((x) => [x.titulo, def.autor(x) || ""]);
+    lista.scrollLeft = sitio;
+    girarEstante(); // colocada antes de verse, sin parpadeo
+  }
   ajustarTamano();
   pintarBotonVista();
   $("#vacio").hidden = items.length > 0;
@@ -1557,30 +1566,66 @@ addEventListener("keydown", (e) => {
 addEventListener("resize", () => { if ($("#lista").classList.contains("anillo")) { medirAnillo(); dibujarAnillo(); } });
 
 // ---------- Vista estantería 3D ----------
+// Todo depende solo de la distancia al centro, de forma continua: así no hay saltos ni retrasos
+let leyendas = [], leyendaDe = null, giroPedido = 0;
+const entre = (v, a, b) => Math.max(a, Math.min(b, v));
+const pasoEstante = (els) => (els.length > 1 ? els[1].offsetLeft - els[0].offsetLeft : els[0].offsetWidth);
 function girarEstante() {
   const lista = $("#lista");
   if (!lista.classList.contains("estante")) return;
-  const centro = lista.scrollLeft + lista.clientWidth / 2;
-  for (const el of lista.children) {
-    const d = (el.offsetLeft + el.offsetWidth / 2 - centro) / el.offsetWidth;
-    const giro = Math.max(-1, Math.min(1, d)) * -70;
-    const z = -Math.min(Math.abs(d), 3) * 60;
-    el.style.transform = `translateZ(${z}px) rotateY(${giro}deg)`;
-    el.style.zIndex = 100 - Math.round(Math.abs(d) * 10);
-    el.classList.toggle("frente", Math.abs(d) < 0.5);
+  const els = [...lista.querySelectorAll(".item")], ley = lista.querySelector(".leyenda");
+  if (ley) ley.hidden = !els.length;
+  if (!els.length) return;
+  const ancho = els[0].offsetWidth, paso = pasoEstante(els), alto = els[0].offsetHeight, arriba = els[0].offsetTop;
+  const primero = els[0].offsetLeft + ancho / 2, centro = lista.scrollLeft + lista.clientWidth / 2;
+  // hueco que se abre alrededor del centro para que dos portadas se crucen sin taparse
+  const hueco = Math.max(0, (ancho * 0.95 - paso) / 2);
+  let cerca = 0, sCerca = Infinity;
+  els.forEach((el, i) => {
+    const dx = primero + i * paso - centro, s = dx / paso, lejos = Math.abs(s);
+    if (lejos < Math.abs(sCerca)) { cerca = i; sCerca = s; }
+    const libro = el.firstElementChild;
+    const giro = entre(dx / ancho, -1, 1) * -70, z = -Math.min(Math.abs(dx) / ancho, 3) * 60;
+    // la perspectiva mira siempre al centro de la pantalla
+    libro.style.transform = `translateX(${-dx}px) perspective(1000px) translateX(${dx + entre(s * 2, -1, 1) * hueco}px) translateZ(${z}px) rotateY(${giro}deg)`;
+    libro.firstElementChild.style.opacity = entre((lejos - 0.3) / 0.5, 0, 1); // lomo
+    el.style.zIndex = 1000 - Math.round(lejos * 10);
+  });
+  if (leyendaDe !== cerca) {
+    leyendaDe = cerca;
+    ley.children[0].textContent = leyendas[cerca][0];
+    ley.children[1].textContent = leyendas[cerca][1];
   }
+  // una sola leyenda: viaja con el libro, se apaga a medio camino y vuelve con el siguiente
+  ley.style.left = primero + cerca * paso + entre(sCerca * 2, -1, 1) * hueco + "px";
+  ley.style.top = arriba + alto + 26 + "px";
+  ley.style.opacity = entre(1 - (Math.abs(sCerca) - 0.08) / 0.32, 0, 1);
 }
-$("#lista").addEventListener("scroll", () => requestAnimationFrame(girarEstante), { passive: true });
+function pedirGiro() {
+  if (!giroPedido) giroPedido = requestAnimationFrame(() => { giroPedido = 0; girarEstante(); });
+}
+$("#lista").addEventListener("scroll", pedirGiro, { passive: true });
 // Ordenador: al mover el cursor de izquierda a derecha, la estantería se desliza hasta ese punto
-const cursorEstante = { objetivo: null, anim: 0 };
+const cursorEstante = { objetivo: null, anim: 0, pos: 0 };
 function moverHaciaObjetivo() {
-  const l = $("#lista");
-  if (cursorEstante.objetivo == null || !l.classList.contains("estante")) { cursorEstante.anim = 0; return; }
-  const falta = cursorEstante.objetivo - l.scrollLeft;
-  if (Math.abs(falta) < 1) { cursorEstante.anim = 0; return; }
-  l.scrollLeft += falta * 0.12; // se acerca con suavidad
+  const l = $("#lista"), els = l.querySelectorAll(".item");
+  if (cursorEstante.objetivo == null || !l.classList.contains("estante") || !els.length) { cursorEstante.anim = 0; return; }
+  // siempre acaba con un libro justo en el centro
+  const paso = pasoEstante(els), origen = els[0].offsetLeft + els[0].offsetWidth / 2 - l.clientWidth / 2;
+  const meta = origen + entre(Math.round((cursorEstante.objetivo - origen) / paso), 0, els.length - 1) * paso;
+  if (Math.abs(l.scrollLeft - cursorEstante.pos) > 2) cursorEstante.pos = l.scrollLeft;
+  const falta = meta - cursorEstante.pos;
+  if (Math.abs(falta) < 0.5) { l.scrollLeft = cursorEstante.pos = meta; cursorEstante.anim = 0; return; }
+  cursorEstante.pos += falta * 0.12; // se acerca con suavidad
+  l.scrollLeft = cursorEstante.pos;
   cursorEstante.anim = requestAnimationFrame(moverHaciaObjetivo);
 }
+// con el dedo manda el imán del navegador, no el cursor
+$("#lista").addEventListener("touchstart", (e) => {
+  cancelAnimationFrame(cursorEstante.anim);
+  cursorEstante.anim = 0; cursorEstante.objetivo = null;
+  e.currentTarget.classList.remove("con-raton");
+}, { passive: true });
 $("#lista").addEventListener("pointermove", (e) => {
   const l = e.currentTarget;
   if (e.pointerType !== "mouse" || !l.classList.contains("estante")) return;
@@ -1599,7 +1644,7 @@ $("#lista").addEventListener("wheel", (e) => {
   l.classList.add("con-raton");
   if (!cursorEstante.anim) cursorEstante.anim = requestAnimationFrame(moverHaciaObjetivo);
 }, { passive: false });
-window.addEventListener("resize", girarEstante);
+window.addEventListener("resize", pedirGiro);
 const ICONO_ESTANTE = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M8.5 4v16M13 6l4 14M3 20h18"/></svg>';
 const ICONO_ANILLO = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4.5"/><path d="M7 9.2v5.6M12 7.5v9M17 9.2v5.6"/></svg>';
 function pintarBotonVista() {
