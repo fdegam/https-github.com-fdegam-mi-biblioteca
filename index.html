@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=44">
+  <link rel="stylesheet" href="style.css?v=45">
 </head>
 <body>
   <header class="top">
@@ -32,7 +32,7 @@
 
   <section class="toolbar">
     <div class="fila-busqueda">
-      <label class="busqueda"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="buscar" type="search" placeholder="Buscar título, autor, artista…" aria-label="Buscar"></label>
+      <label class="busqueda"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="buscar" aria-label="Buscar título, autor o artista" type="search"></label>
       <button type="button" id="btn-filtros" class="btn-filtros" aria-label="Filtrar y ordenar" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="cuenta-filtros" hidden></span></button>
     </div>
     <div class="espacios" id="espacios" role="group" aria-label="Espacios de la casa" hidden></div>
@@ -118,7 +118,7 @@
   <!-- Ajustes -->
   <dialog id="dlg-ajustes">
     <form method="dialog" id="form-ajustes">
-      <h2>Ajustes <small class="ayuda">versión 44</small></h2>
+      <h2>Ajustes <small class="ayuda">versión 45</small></h2>
       <p class="ayuda">Para guardar cambios directamente en GitHub, pega aquí un
         <b>token de acceso</b> con permiso de escritura en este repositorio. Se guarda
         solo en este navegador. Sin token, la web funciona igual en modo lectura y puedes
@@ -135,7 +135,7 @@
   </dialog>
 
   <div id="aviso" class="aviso" hidden></div>
-  <script src="app.js?v=44"></script>
+  <script src="app.js?v=45"></script>
 <datalist id="lista-espacios"></datalist>
 </body>
 </html>
