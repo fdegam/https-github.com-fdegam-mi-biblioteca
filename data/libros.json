@@ -175,7 +175,8 @@
     "id": "l-mxxn8oig",
     "anadido": "2026-12-21",
     "info": "<h3>Argumento</h3><p class=\"ayuda\"><a href=\"https://es.wikipedia.org/wiki/Carcoma_(novela)\" target=\"_blank\" rel=\"noopener\">De Wikipedia</a></p><div class=\"resumen\"><p>Carcoma es una novela de terror publicada en 2021 escrita por la autora española Layla Martínez.</p></div>",
-    "saga": ""
+    "saga": "",
+    "puntuacion": "1"
   },
   {
     "titulo": "Por trece razones",
@@ -258,7 +259,8 @@
     "id": "l-mxxndwb8",
     "anadido": "2026-12-21",
     "saga": "",
-    "infoBuscada": "2026-12-22"
+    "infoBuscada": "2026-12-22",
+    "puntuacion": "5"
   },
   {
     "titulo": "Rebeldes",
