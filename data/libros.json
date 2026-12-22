@@ -525,13 +525,14 @@
     "isbn": "9788419030733",
     "paginas": "398",
     "genero": "",
-    "estado": "Pendiente",
-    "ubicacion": "",
+    "estado": "Leído",
+    "ubicacion": "Carlos (Getafe)",
     "portada": "https://covers.openlibrary.org/b/id/15105895-M.jpg",
     "notas": "",
     "id": "l-mxxnxvc2",
     "anadido": "2026-12-21",
-    "info": "<h3>Argumento</h3><p class=\"ayuda\"><a href=\"https://es.wikipedia.org/wiki/Los_siete_maridos_de_Evelyn_Hugo\" target=\"_blank\" rel=\"noopener\">De Wikipedia</a></p><div class=\"resumen\"><p>Los siete maridos de Evelyn Hugo es una novela histórica escrita por la autora estadounidense Taylor Jenkins Reid en 2017 por la editorial Atria Books. En 2020 se publicó en español por Umbriel.</p></div>"
+    "info": "<h3>Argumento</h3><p class=\"ayuda\"><a href=\"https://es.wikipedia.org/wiki/Los_siete_maridos_de_Evelyn_Hugo\" target=\"_blank\" rel=\"noopener\">De Wikipedia</a></p><div class=\"resumen\"><p>Los siete maridos de Evelyn Hugo es una novela histórica escrita por la autora estadounidense Taylor Jenkins Reid en 2017 por la editorial Atria Books. En 2020 se publicó en español por Umbriel.</p></div>",
+    "saga": ""
   },
   {
     "titulo": "Sinsajo",
