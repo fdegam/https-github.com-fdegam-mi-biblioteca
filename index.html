@@ -15,14 +15,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=43">
+  <link rel="stylesheet" href="style.css?v=44">
 </head>
 <body>
   <header class="top">
     <h1>Mi biblioteca</h1>
     <nav class="tabs" role="tablist" aria-label="Colección">
-      <button class="tab active" data-col="libros" role="tab"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H19"/></svg><span>Libros</span> <small id="n-libros"></small></button>
-      <button class="tab" data-col="discos" role="tab"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><span>Discos</span> <small id="n-discos"></small></button>
+      <button class="tab active" data-col="libros" role="tab" aria-label="Libros" title="Libros"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H19"/></svg><small id="n-libros"></small></button>
+      <button class="tab" data-col="discos" role="tab" aria-label="Discos" title="Discos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><small id="n-discos"></small></button>
     </nav>
     <div class="botones-top">
       <button id="btn-deseos" class="icon-btn" aria-label="Lista de deseos" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.5 1.1 4.7 2.8 1.2-1.7 2.7-2.8 4.7-2.8 3.4 0 5.7 3.3 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg></button>
@@ -118,7 +118,7 @@
   <!-- Ajustes -->
   <dialog id="dlg-ajustes">
     <form method="dialog" id="form-ajustes">
-      <h2>Ajustes <small class="ayuda">versión 43</small></h2>
+      <h2>Ajustes <small class="ayuda">versión 44</small></h2>
       <p class="ayuda">Para guardar cambios directamente en GitHub, pega aquí un
         <b>token de acceso</b> con permiso de escritura en este repositorio. Se guarda
         solo en este navegador. Sin token, la web funciona igual en modo lectura y puedes
@@ -135,7 +135,7 @@
   </dialog>
 
   <div id="aviso" class="aviso" hidden></div>
-  <script src="app.js?v=43"></script>
+  <script src="app.js?v=44"></script>
 <datalist id="lista-espacios"></datalist>
 </body>
 </html>
