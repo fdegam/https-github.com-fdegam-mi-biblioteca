@@ -627,3 +627,5 @@ body.modo-deseos .pie b { display: none; }
 .espacio .ico { width: 22px; height: 22px; }
 .titulo-espacio { align-items: center; }
 .titulo-espacio .ico { width: 22px; height: 22px; }
+/* sin recuadro: solo el elegido lleva fondo */
+.espacio, .espacio.activo { border-color: transparent; }
