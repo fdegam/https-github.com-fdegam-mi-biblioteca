@@ -193,7 +193,7 @@ function pintar() {
 
   pintarEspacios();
   // en la cuadrícula, sin un espacio elegido, se agrupan por espacio de la casa
-  const agrupar = estado.vista === "grid" && (estado.espacio || espaciosUsados().length > 1);
+  const agrupar = estado.vista === "grid" && !estado.espacio && espaciosUsados().length > 1;
   if (agrupar) {
     const ordenEsp = espaciosUsados().map(([e]) => e);
     items.sort((a, b) => ordenEsp.indexOf(espacioDe(a)) - ordenEsp.indexOf(espacioDe(b)));
@@ -208,7 +208,7 @@ function pintar() {
     if (agrupar && espacioDe(x) !== grupoActual) {
       grupoActual = espacioDe(x);
       const n = items.filter((y) => espacioDe(y) === grupoActual).length;
-      lista.insertAdjacentHTML("beforeend", `<h2 class="titulo-espacio">${iconoEspacio(grupoActual)}${esc(grupoActual)}<small>${n}</small></h2>`);
+      lista.insertAdjacentHTML("beforeend", `<h2 class="titulo-espacio" aria-label="${esc(grupoActual)}, ${n}" title="${esc(grupoActual)}">${iconoEspacio(grupoActual)}${inicialEspacio(grupoActual)}<small>${n}</small></h2>`);
     }
     const b = document.createElement("button");
     b.className = "item";
@@ -254,7 +254,7 @@ function espaciosUsados() {
   // los que tienen nombre primero (más llenos antes); «sin espacio» al final
   return [...c].sort((a, b) => (a[0] === SIN_ESPACIO) - (b[0] === SIN_ESPACIO) || b[1] - a[1] || a[0].localeCompare(b[0], "es"));
 }
-// Cada espacio tiene su icono según el nombre; los que no se reconocen enseñan también el nombre
+// Cada espacio tiene su icono según el nombre; el nombre no se escribe
 const DIBUJOS_ESPACIO = {
   casa: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
   cama: '<path d="M3 5v14M3 16h18M21 19v-5a3 3 0 0 0-3-3H3"/><path d="M6 11V9.5A1.5 1.5 0 0 1 7.500 8h2A1.5 1.500 0 0 1 11 9.500V11"/>',
@@ -279,6 +279,11 @@ function tipoEspacio(nombre) {
   return "sitio";
 }
 const iconoEspacio = (nombre) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${DIBUJOS_ESPACIO[tipoEspacio(nombre)]}</svg>`;
+// Solo si dos espacios comparten dibujo se añade su inicial, para poder distinguirlos
+function inicialEspacio(nombre) {
+  const iguales = espaciosUsados().filter(([e]) => tipoEspacio(e) === tipoEspacio(nombre));
+  return nombre && iguales.length > 1 ? `<span>${esc(nombre.trim()[0].toUpperCase())}</span>` : "";
+}
 function pintarEspacios() {
   const usados = espaciosUsados();
   const caja = $("#espacios");
@@ -287,10 +292,8 @@ function pintarEspacios() {
   if (caja.hidden) return;
   const total = usados.reduce((t, [, n]) => t + n, 0);
   const lista = [["", "Toda la casa", total], ...usados.map(([e, n]) => [e, e, n])];
-  const veces = {}; lista.forEach(([v]) => { const t = tipoEspacio(v); veces[t] = (veces[t] || 0) + 1; });
   caja.innerHTML = lista.map(([v, t, n]) => {
-    const tipo = tipoEspacio(v), conTexto = tipo === "sitio" || veces[tipo] > 1; // sin nombre no se distinguirían
-    return `<button type="button" class="espacio${estado.espacio === v ? " activo" : ""}" data-espacio="${esc(v)}" aria-pressed="${estado.espacio === v}" aria-label="${esc(t)}, ${n}" title="${esc(t)}">${iconoEspacio(v)}${conTexto ? `<span>${esc(t)}</span>` : ""}<small>${n}</small></button>`;
+    return `<button type="button" class="espacio${estado.espacio === v ? " activo" : ""}" data-espacio="${esc(v)}" aria-pressed="${estado.espacio === v}" aria-label="${esc(t)}, ${n}" title="${esc(t)}">${iconoEspacio(v)}${inicialEspacio(v)}<small>${n}</small></button>`;
   }).join("");
 }
 $("#espacios").addEventListener("click", (e) => {

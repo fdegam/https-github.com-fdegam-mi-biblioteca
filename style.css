@@ -625,4 +625,5 @@ body.modo-deseos .pie b { display: none; }
 /* Espacios con icono */
 .espacio { min-height: 44px; padding: 0 15px; gap: 7px; }
 .espacio .ico { width: 22px; height: 22px; }
-.titulo-espacio .ico { width: 22px; height: 22px; align-self: center; }
+.titulo-espacio { align-items: center; }
+.titulo-espacio .ico { width: 22px; height: 22px; }
