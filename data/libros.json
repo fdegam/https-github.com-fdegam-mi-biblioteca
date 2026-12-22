@@ -362,13 +362,14 @@
     "isbn": "9788467033366",
     "paginas": "",
     "genero": "",
-    "estado": "Pendiente",
-    "ubicacion": "",
+    "estado": "Leído",
+    "ubicacion": "Carlos (Getafe)",
     "portada": "https://covers.openlibrary.org/b/isbn/9788467033366-L.jpg",
     "notas": "",
     "id": "l-mxxnt0g0",
     "anadido": "2026-12-21",
-    "info": "<h3>Argumento</h3><p class=\"ayuda\"><a href=\"https://es.wikipedia.org/wiki/Antonio_Buero_Vallejo\" target=\"_blank\" rel=\"noopener\">De Wikipedia</a></p><div class=\"resumen\"><p>Antonio Buero Vallejo fue un dramaturgo español, ganador del Premio Lope de Vega en 1949 y del Premio Cervantes en 1986.</p></div>"
+    "info": "<h3>Argumento</h3><p class=\"ayuda\"><a href=\"https://es.wikipedia.org/wiki/Antonio_Buero_Vallejo\" target=\"_blank\" rel=\"noopener\">De Wikipedia</a></p><div class=\"resumen\"><p>Antonio Buero Vallejo fue un dramaturgo español, ganador del Premio Lope de Vega en 1949 y del Premio Cervantes en 1986.</p></div>",
+    "saga": ""
   },
   {
     "titulo": "Heartstopper 4. Más que palabras",
