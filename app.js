@@ -112,7 +112,7 @@ async function guardarEnGitHub(col, mensaje) {
   throw new Error("Otra persona estaba guardando a la vez. Vuelve a intentarlo.");
 }
 
-async function persistir(mensaje, col = estado.col) {
+async function persistir(mensaje, col = estado.col, callado = false) {
   if (!cfg.token || !cfg.repo) {
     avisar("Guardado solo en esta pantalla. Añade un token en ⚙️ Ajustes para guardarlo en GitHub.");
     return;
@@ -120,7 +120,7 @@ async function persistir(mensaje, col = estado.col) {
   try {
     await guardarEnGitHub(col, mensaje);
     localStorage.removeItem("bib-pendiente-" + col);
-    avisar("Guardado ✓ (la web pública se actualiza en un minuto)");
+    if (!callado) avisar("Guardado ✓ (la web pública se actualiza en un minuto)");
   } catch (e) {
     // no se pierde nada: queda guardado en este aparato y se sube cuando funcione la clave
     localStorage.setItem("bib-pendiente-" + col, JSON.stringify({ base: estado.base[col], datos: estado.datos[col] }));
@@ -449,12 +449,33 @@ async function mostrarInfoExtra(item) {
   caja.hidden = !item;
   caja.innerHTML = "";
   if (!item) return;
-  const col = estado.col, clave = col + ":" + item.id;
+  const col = estado.col;
+  // ya guardado con el disco/libro: sale al instante, sin buscar nada
+  if (item.info) { caja.innerHTML = item.info + botonActualizarInfo(); return; }
   caja.innerHTML = `<p class="ayuda cargando">${col === "libros" ? "Buscando el resumen…" : "Buscando canciones y créditos…"}</p>`;
+  const html = await buscarInfo(item, col);
+  if (estado.editando !== item) return; // ya se abrió otra ficha
+  caja.innerHTML = html ? html + botonActualizarInfo()
+    : `<p class="ayuda">${col === "libros" ? "No he encontrado un resumen de este libro." : "No he encontrado los créditos de este disco."}</p>`;
+}
+const botonActualizarInfo = () => cfg.token ? `<p><button type="button" class="enlace" id="btn-actualizar-info">Volver a buscar esta información</button></p>` : "";
+document.addEventListener("click", async (e) => {
+  if (e.target.id !== "btn-actualizar-info") return;
+  const x = estado.editando; if (!x) return;
+  delete x.info; cacheInfo.delete(estado.col + ":" + x.id);
+  mostrarInfoExtra(x);
+});
+
+// Busca la información una vez y, si encuentra algo, la guarda con el elemento para siempre
+async function buscarInfo(item, col) {
+  const clave = col + ":" + item.id;
   if (!cacheInfo.has(clave)) cacheInfo.set(clave, (col === "libros" ? infoLibro(item) : infoDisco(item)).catch(() => ""));
   const html = await cacheInfo.get(clave);
-  if (estado.editando !== item) return; // ya se abrió otra ficha
-  caja.innerHTML = html || `<p class="ayuda">${col === "libros" ? "No he encontrado un resumen de este libro." : "No he encontrado los créditos de este disco."}</p>`;
+  if (html && cfg.token && !item.info) {
+    item.info = html;
+    persistir(`Guardar ${col === "libros" ? "resumen" : "canciones y créditos"}: ${item.titulo}`, col, true);
+  }
+  return html;
 }
 
 const textoPlano = (h) => { const d = document.createElement("div"); d.innerHTML = String(h || "").replace(/<br\s*\/?>|<\/p>/gi, "\n"); return d.textContent.trim(); };
@@ -759,7 +780,9 @@ $("#form-ficha").onsubmit = async (e) => {
   $("#dlg-ficha").close();
   prepararFiltros();
   pintar();
+  const eraNuevo = !estado.editando;
   await persistir(`${estado.editando ? "Editar" : "Añadir"} ${COLECCIONES[col].nombre}: ${item.titulo}`, col);
+  if (eraNuevo) buscarInfo(lista.find((x) => x.id === id) || item, col);
 };
 
 // De la lista de deseos a la biblioteca: ya lo has comprado
