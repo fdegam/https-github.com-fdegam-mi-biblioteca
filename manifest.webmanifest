@@ -1,6 +1,6 @@
 {
-  "name": "Mi biblioteca",
-  "short_name": "Biblioteca",
+  "name": "Acervo",
+  "short_name": "Acervo",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

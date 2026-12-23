@@ -1,4 +1,4 @@
-// Mi biblioteca: libros y discos guardados en data/*.json dentro del repositorio.
+// Acervo: libros y discos guardados en data/*.json dentro del repositorio.
 const $ = (s) => document.querySelector(s);
 
 const COLECCIONES = {
@@ -293,7 +293,7 @@ $("#btn-deseos").onclick = () => {
   estado.espacio = "";
   document.body.classList.toggle("modo-deseos", estado.deseos);
   $("#btn-deseos").setAttribute("aria-pressed", estado.deseos);
-  $("h1").textContent = estado.deseos ? "Lista de deseos" : "Mi biblioteca";
+  $("h1").textContent = estado.deseos ? "Lista de deseos" : "Acervo";
   prepararFiltros();
   if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(pintar);
   else pintar();
@@ -990,7 +990,7 @@ $("#btn-ya-lo-tengo").onclick = async () => {
   if (espacio) x.ubicacion = espacio;
   $("#dlg-ficha").close();
   pintar();
-  avisar(`«${x.titulo}» ya está en tu biblioteca`);
+  avisar(`«${x.titulo}» ya está en tu acervo`);
   await persistir(`Comprado: ${x.titulo}`, col);
 };
 

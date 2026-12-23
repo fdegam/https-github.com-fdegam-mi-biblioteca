@@ -1,4 +1,4 @@
-# Mi biblioteca
+# Acervo
 
 Catálogo de los libros y discos/vinilos que tenemos en casa, publicado con GitHub Pages.
 
