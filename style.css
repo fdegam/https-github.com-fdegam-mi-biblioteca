@@ -669,3 +669,14 @@ body.modo-deseos .pie b { display: none; }
 
 dialog label.casilla { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: .95rem; color: var(--tinta); cursor: pointer; }
 dialog label.casilla input { width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; flex: none; accent-color: var(--tinta); }
+
+/* Firma junto al nombre */
+.marca { grid-area: titulo; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.marca h1 { flex: none; }
+.firma { margin: 0; min-width: 0; font-size: .75rem; line-height: 1.35; color: var(--suave); }
+.firma span { white-space: nowrap; }
+.firma a { position: relative; display: inline-block; color: var(--tinta); font-weight: 500; text-decoration: none; }
+.firma a::after { content: ""; position: absolute; inset: -14px -10px; } /* zona de toque cómoda */
+.firma a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 1024px) { .marca { align-items: baseline; } .firma { font-size: .82rem; white-space: nowrap; } .top { grid-template-columns: 1fr auto 1fr; } .botones-top { justify-self: end; } }
+body.modo-deseos .firma { display: none; }

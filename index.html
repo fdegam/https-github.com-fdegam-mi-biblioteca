@@ -15,11 +15,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=55">
+  <link rel="stylesheet" href="style.css?v=56">
 </head>
 <body>
   <header class="top">
-    <h1>Acervo</h1>
+    <div class="marca">
+      <h1>Acervo</h1>
+      <p class="firma"><span>By Carlos Fernández Gámez-</span><a href="https://fdegam.github.io/EFEDEGAM/" aria-label="EFEDEGAM, ver el portfolio">EFEDEGAM</a></p>
+    </div>
     <nav class="tabs" role="tablist" aria-label="Colección">
       <button class="tab active" data-col="libros" role="tab" aria-label="Libros" title="Libros"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H19"/></svg><small id="n-libros"></small></button>
       <button class="tab" data-col="discos" role="tab" aria-label="Discos" title="Discos"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg><small id="n-discos"></small></button>
@@ -117,7 +120,7 @@
   <!-- Ajustes -->
   <dialog id="dlg-ajustes">
     <form method="dialog" id="form-ajustes">
-      <h2>Ajustes <small class="ayuda">versión 55</small></h2>
+      <h2>Ajustes <small class="ayuda">versión 56</small></h2>
       <p class="ayuda">Para guardar cambios directamente en GitHub, pega aquí un
         <b>token de acceso</b> con permiso de escritura en este repositorio. Se guarda
         solo en este navegador. Sin token, la web funciona igual en modo lectura y puedes
@@ -135,7 +138,7 @@
   </dialog>
 
   <div id="aviso" class="aviso" hidden></div>
-  <script src="app.js?v=55"></script>
+  <script src="app.js?v=56"></script>
 <datalist id="lista-espacios"></datalist>
 </body>
 </html>
