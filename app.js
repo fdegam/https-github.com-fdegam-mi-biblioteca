@@ -567,6 +567,7 @@ function modoLectura(si) {
   dlg.classList.toggle("modo-lectura", si);
   $("#lectura").hidden = !si;
   $("#btn-editar").hidden = !si || !cfg.token;
+  $("#btn-compartir").hidden = !si || !x;
   if (!si || !x) {
     if (x) $("#ficha-titulo").textContent = "Editar " + def.nombre;
     return;
@@ -587,6 +588,114 @@ function modoLectura(si) {
 }
 $("#btn-editar").onclick = () => { modoLectura(false); $("#dlg-ficha").scrollTop = 0; };
 $("#btn-cerrar-ficha").onclick = () => { detenerCamara(); $("#dlg-ficha").close(); };
+
+// ---------- Compartir: imagen vertical (1080×1920) para stories ----------
+const story = { archivo: null, turno: 0, url: "" };
+function cargarImagen(src) {
+  return new Promise((ok) => {
+    if (!src) return ok(null);
+    const i = new Image();
+    i.crossOrigin = "anonymous"; // sin este permiso la imagen no se podría exportar
+    i.onload = () => ok(i.naturalWidth > 40 ? i : null);
+    i.onerror = () => ok(null);
+    setTimeout(() => ok(null), 8000);
+    i.src = src;
+  });
+}
+async function portadaStory(x) {
+  const p = x.portada || "";
+  return await cargarImagen(portadaGrande(p))
+    || (p.startsWith("portadas/") && cfg.repo ? await cargarImagen(`https://raw.githubusercontent.com/${cfg.repo}/HEAD/${p}`) : null);
+}
+// Parte un texto en líneas que quepan; si sobran, la última acaba en puntos suspensivos
+function lineasDe(g, texto, ancho, max) {
+  const lineas = []; let l = "";
+  for (const pal of String(texto).split(/\s+/).filter(Boolean)) {
+    if (l && g.measureText(l + " " + pal).width > ancho) { lineas.push(l); l = pal; } else l = l ? l + " " + pal : pal;
+  }
+  if (l) lineas.push(l);
+  const sobran = lineas.length > max, r = lineas.slice(0, max);
+  return r.map((t, i) => {
+    let u = t, corta = sobran && i === max - 1;
+    while (u.length > 1 && g.measureText(u + (corta ? "…" : "")).width > ancho) { u = u.slice(0, -1); corta = true; }
+    return corta ? u.trimEnd() + "…" : u;
+  });
+}
+async function crearStory(x, col) {
+  const W = 1080, H = 1920, disco = col === "discos", letra = '"Inter", -apple-system, "Segoe UI", sans-serif';
+  const [img] = await Promise.all([portadaStory(x),
+    Promise.race([Promise.all(["600 64px Inter", "400 40px Inter"].map((f) => document.fonts.load(f, "Añ"))).catch(() => {}), new Promise((ok) => setTimeout(ok, 3000))])]);
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  g.imageSmoothingQuality = "high"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+  const autor = COLECCIONES[col].autor(x) || "", nota = aNota(x.puntuacion);
+  // medidas de cada pieza, para centrar el conjunto entre las zonas que tapa Instagram (250 px arriba y abajo)
+  const razon = img ? img.naturalWidth / img.naturalHeight : disco ? 1 : 2 / 3;
+  let ph = disco ? 780 : 900, pw = ph * razon;
+  if (pw > 780) { pw = 780; ph = pw / razon; }
+  g.font = `600 64px ${letra}`; const titulo = lineasDe(g, x.titulo || "", 880, 2);
+  g.font = `400 40px ${letra}`; const quien = lineasDe(g, autor, 880, 1);
+  const alto = ph + 100 + titulo.length * 76 + (quien.length ? 62 : 0) + (nota ? 118 : 0);
+  let y = 230 + (1390 - alto) / 2;
+  const px = (W - pw) / 2;
+  g.save();
+  g.shadowColor = "rgba(0,0,0,.34)"; g.shadowBlur = 90; g.shadowOffsetY = 46;
+  g.fillStyle = "#fff"; g.beginPath(); g.rect(px + 14, y + 14, pw - 28, ph - 28); g.fill();
+  g.restore();
+  g.save();
+  g.beginPath(); g.roundRect ? g.roundRect(px, y, pw, ph, 10) : g.rect(px, y, pw, ph); g.clip();
+  if (img) g.drawImage(img, px, y, pw, ph);
+  else {
+    const [, fondo, tinta] = portadaGenerada(x).match(/background:([^;]+);color:([^"]+)/);
+    g.fillStyle = fondo; g.fillRect(px, y, pw, ph);
+    g.fillStyle = tinta; g.font = "400 68px Georgia, serif";
+    lineasDe(g, x.titulo || "", pw - 110, 6).forEach((t, i) => g.fillText(t, W / 2, y + 170 + i * 80));
+  }
+  g.restore();
+  y += ph + 100;
+  g.fillStyle = "#141414"; g.font = `600 64px ${letra}`;
+  titulo.forEach((t) => { y += 76; g.fillText(t, W / 2, y - 20); });
+  if (quien.length) { y += 62; g.fillStyle = "#6f6f6b"; g.font = `400 40px ${letra}`; g.fillText(quien[0], W / 2, y - 16); }
+  if (nota) {
+    const forma = new Path2D(ESTRELLA.match(/ d="([^"]+)"/)[1]), k = 3, paso = 88;
+    g.lineWidth = 1.5; g.lineJoin = "round";
+    for (let i = 0; i < 5; i++) {
+      g.save(); g.translate(W / 2 + (i - 2) * paso - 12 * k, y + 38); g.scale(k, k);
+      g.fillStyle = g.strokeStyle = i < nota ? "#141414" : "#dededa"; g.fill(forma); g.stroke(forma); g.restore();
+    }
+  }
+  g.fillStyle = "#141414"; g.font = `600 36px ${letra}`; g.fillText("Acervo", W / 2, 1660);
+  const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.93));
+  const nombre = (x.titulo || "acervo").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50);
+  return new File([blob], `acervo-${nombre || "story"}.jpg`, { type: "image/jpeg" });
+}
+const puedeCompartir = (f) => { try { return !!navigator.canShare?.({ files: [f] }); } catch { return false; } };
+$("#btn-compartir").onclick = async () => {
+  const x = estado.editando, col = estado.colFicha || estado.col, turno = ++story.turno;
+  const img = $("#img-story"), b = $("#btn-enviar-story");
+  story.archivo = null; img.hidden = true; b.disabled = true; b.textContent = "Compartir";
+  $("#dlg-compartir").showModal();
+  // la imagen se prepara antes: el iPhone solo deja compartir justo al tocar el botón
+  try {
+    const f = await crearStory(x, col);
+    if (turno !== story.turno) return;
+    URL.revokeObjectURL(story.url);
+    story.archivo = f; story.url = URL.createObjectURL(f);
+    img.src = story.url; img.alt = `Imagen para compartir ${x.titulo}`; img.hidden = false;
+    b.textContent = puedeCompartir(f) ? "Compartir" : "Descargar imagen"; b.disabled = false;
+  } catch { if (turno === story.turno) { $("#dlg-compartir").close(); avisar("No se ha podido crear la imagen. Prueba otra vez."); } }
+};
+$("#btn-enviar-story").onclick = async () => {
+  const f = story.archivo; if (!f) return;
+  if (puedeCompartir(f)) {
+    try { await navigator.share({ files: [f] }); return; }
+    catch (e) { if (e.name === "AbortError") return; } // ha cerrado el menú
+  }
+  const a = document.createElement("a"); a.href = story.url; a.download = f.name; a.click();
+};
+$("#btn-cerrar-compartir").onclick = () => $("#dlg-compartir").close();
+$("#dlg-compartir").addEventListener("close", () => story.turno++);
 
 // ---------- Más información al abrir un libro (resumen) o un disco (canciones y créditos) ----------
 const cacheInfo = new Map();
