@@ -649,10 +649,13 @@ async function crearStory(x, col, frase = "") {
   const alto = ph + resto;
   let y = dicho.length ? 230 + (1330 - alto) / 2 : 230 + (1390 - alto) / 2;
   const px = (W - pw) / 2;
-  g.save();
-  g.shadowColor = "rgba(0,0,0,.34)"; g.shadowBlur = 90; g.shadowOffsetY = 46;
-  g.fillStyle = "#fff"; g.beginPath(); g.rect(px + 14, y + 14, pw - 28, ph - 28); g.fill();
-  g.restore();
+  // tres sombras, como en la estantería: contacto, cuerpo y una amplia debajo que la despega del fondo
+  for (const [color, difusa, baja, mete] of [["rgba(0,0,0,.30)", 14, 6, 2], ["rgba(0,0,0,.34)", 60, 36, 16], ["rgba(0,0,0,.46)", 90, 84, 52]]) {
+    g.save();
+    g.shadowColor = color; g.shadowBlur = difusa; g.shadowOffsetY = baja;
+    g.fillStyle = "#fff"; g.fillRect(px + mete, y + mete, pw - mete * 2, ph - mete * 2);
+    g.restore();
+  }
   g.save();
   g.beginPath(); g.roundRect ? g.roundRect(px, y, pw, ph, 10) : g.rect(px, y, pw, ph); g.clip();
   if (img) g.drawImage(img, px, y, pw, ph);
