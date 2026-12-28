@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="style.css?v=57">
+  <link rel="stylesheet" href="style.css?v=58">
 </head>
 <body>
   <header class="top">
@@ -125,13 +125,14 @@
       <button type="button" id="btn-cerrar-compartir" class="icon-btn" aria-label="Cerrar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="story"><img id="img-story" alt="" hidden></div>
+    <input id="frase-story" maxlength="160" autocomplete="off" enterkeyhint="done" placeholder="Añade una frase" aria-label="Tu frase (opcional)">
     <button type="button" class="primary" id="btn-enviar-story" disabled>Compartir</button>
   </dialog>
 
   <!-- Ajustes -->
   <dialog id="dlg-ajustes">
     <form method="dialog" id="form-ajustes">
-      <h2>Ajustes <small class="ayuda">versión 57</small></h2>
+      <h2>Ajustes <small class="ayuda">versión 58</small></h2>
       <p class="ayuda">Para guardar cambios directamente en GitHub, pega aquí un
         <b>token de acceso</b> con permiso de escritura en este repositorio. Se guarda
         solo en este navegador. Sin token, la web funciona igual en modo lectura y puedes
@@ -149,7 +150,7 @@
   </dialog>
 
   <div id="aviso" class="aviso" hidden></div>
-  <script src="app.js?v=57"></script>
+  <script src="app.js?v=58"></script>
 <datalist id="lista-espacios"></datalist>
 </body>
 </html>

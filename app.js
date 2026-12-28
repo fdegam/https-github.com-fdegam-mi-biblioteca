@@ -621,7 +621,7 @@ function lineasDe(g, texto, ancho, max) {
     return corta ? u.trimEnd() + "…" : u;
   });
 }
-async function crearStory(x, col) {
+async function crearStory(x, col, frase = "") {
   const W = 1080, H = 1920, disco = col === "discos", letra = '"Inter", -apple-system, "Segoe UI", sans-serif';
   const [img] = await Promise.all([portadaStory(x),
     Promise.race([Promise.all(["600 64px Inter", "400 40px Inter"].map((f) => document.fonts.load(f, "Añ"))).catch(() => {}), new Promise((ok) => setTimeout(ok, 3000))])]);
@@ -636,8 +636,18 @@ async function crearStory(x, col) {
   if (pw > 780) { pw = 780; ph = pw / razon; }
   g.font = `600 64px ${letra}`; const titulo = lineasDe(g, x.titulo || "", 880, 2);
   g.font = `400 40px ${letra}`; const quien = lineasDe(g, autor, 880, 1);
-  const alto = ph + 100 + titulo.length * 76 + (quien.length ? 62 : 0) + (nota ? 118 : 0);
-  let y = 230 + (1390 - alto) / 2;
+  g.font = `400 38px ${letra}`; let dicho = frase ? lineasDe(g, `«${frase}»`, 820, 4) : [];
+  // líneas parejas: estrecha el texto mientras no haga falta otra línea ni se corte
+  if (dicho.length > 1 && !dicho.at(-1).endsWith("…")) for (let a = 800; a > 400; a -= 20) {
+    const r = lineasDe(g, `«${frase}»`, a, 5);
+    if (r.length > dicho.length || r.some((t) => t.endsWith("…"))) break;
+    dicho = r;
+  }
+  if (dicho.length && !dicho.at(-1).endsWith("»")) dicho.push(dicho.pop() + "»");
+  const resto = 100 + titulo.length * 76 + (quien.length ? 62 : 0) + (nota ? 118 : 0) + (dicho.length ? 40 + dicho.length * 54 : 0);
+  if (dicho.length && ph + resto > 1320) { ph = 1320 - resto; pw = ph * razon; } // con frase, la portada cede sitio
+  const alto = ph + resto;
+  let y = dicho.length ? 230 + (1330 - alto) / 2 : 230 + (1390 - alto) / 2;
   const px = (W - pw) / 2;
   g.save();
   g.shadowColor = "rgba(0,0,0,.34)"; g.shadowBlur = 90; g.shadowOffsetY = 46;
@@ -664,6 +674,11 @@ async function crearStory(x, col) {
       g.save(); g.translate(W / 2 + (i - 2) * paso - 12 * k, y + 38); g.scale(k, k);
       g.fillStyle = g.strokeStyle = i < nota ? "#141414" : "#dededa"; g.fill(forma); g.stroke(forma); g.restore();
     }
+    y += 118;
+  }
+  if (dicho.length) {
+    y += 40; g.fillStyle = "#141414"; g.font = `400 38px ${letra}`;
+    dicho.forEach((t) => { y += 54; g.fillText(t, W / 2, y - 14); });
   }
   g.fillStyle = "#141414"; g.font = `600 36px ${letra}`; g.fillText("Acervo", W / 2, 1660);
   const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.93));
@@ -671,21 +686,38 @@ async function crearStory(x, col) {
   return new File([blob], `acervo-${nombre || "story"}.jpg`, { type: "image/jpeg" });
 }
 const puedeCompartir = (f) => { try { return !!navigator.canShare?.({ files: [f] }); } catch { return false; } };
-$("#btn-compartir").onclick = async () => {
-  const x = estado.editando, col = estado.colFicha || estado.col, turno = ++story.turno;
-  const img = $("#img-story"), b = $("#btn-enviar-story");
-  story.archivo = null; img.hidden = true; b.disabled = true; b.textContent = "Compartir";
+// La frase se recuerda solo en este aparato: no se guarda en la biblioteca, que es pública
+const leerFrases = () => { try { return JSON.parse(localStorage.getItem("bib-frases")) || {}; } catch { return {}; } };
+$("#btn-compartir").onclick = () => {
+  story.x = estado.editando; story.col = estado.colFicha || estado.col;
+  $("#img-story").hidden = true;
+  $("#btn-enviar-story").textContent = "Compartir";
+  $("#frase-story").value = leerFrases()[story.x.id] || "";
   $("#dlg-compartir").showModal();
+  prepararStory();
+};
+$("#frase-story").oninput = () => {
+  const f = leerFrases(), v = $("#frase-story").value.trim();
+  if (v) f[story.x.id] = v; else delete f[story.x.id];
+  localStorage.setItem("bib-frases", JSON.stringify(f));
+  story.turno++; story.archivo = null; $("#btn-enviar-story").disabled = true;
+  clearTimeout(story.reloj); story.reloj = setTimeout(prepararStory, 200);
+};
+$("#frase-story").onkeydown = (e) => { if (e.key === "Enter") e.target.blur(); };
+async function prepararStory() {
+  const { x, col } = story, turno = ++story.turno;
+  const img = $("#img-story"), b = $("#btn-enviar-story");
+  story.archivo = null; b.disabled = true;
   // la imagen se prepara antes: el iPhone solo deja compartir justo al tocar el botón
   try {
-    const f = await crearStory(x, col);
+    const f = await crearStory(x, col, $("#frase-story").value.trim());
     if (turno !== story.turno) return;
     URL.revokeObjectURL(story.url);
     story.archivo = f; story.url = URL.createObjectURL(f);
     img.src = story.url; img.alt = `Imagen para compartir ${x.titulo}`; img.hidden = false;
     b.textContent = puedeCompartir(f) ? "Compartir" : "Descargar imagen"; b.disabled = false;
   } catch { if (turno === story.turno) { $("#dlg-compartir").close(); avisar("No se ha podido crear la imagen. Prueba otra vez."); } }
-};
+}
 $("#btn-enviar-story").onclick = async () => {
   const f = story.archivo; if (!f) return;
   if (puedeCompartir(f)) {
@@ -695,7 +727,7 @@ $("#btn-enviar-story").onclick = async () => {
   const a = document.createElement("a"); a.href = story.url; a.download = f.name; a.click();
 };
 $("#btn-cerrar-compartir").onclick = () => $("#dlg-compartir").close();
-$("#dlg-compartir").addEventListener("close", () => story.turno++);
+$("#dlg-compartir").addEventListener("close", () => { story.turno++; clearTimeout(story.reloj); });
 
 // ---------- Más información al abrir un libro (resumen) o un disco (canciones y créditos) ----------
 const cacheInfo = new Map();
